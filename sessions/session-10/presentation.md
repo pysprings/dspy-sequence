@@ -116,20 +116,19 @@ these changes for today's topic:
 
 ### How today's numbers were made
 
-Three of today's scripts replay Session 9's model calls from the
-DSPy cache. They make no new call, and their output in this deck is
-real: `inspect-history.py`, `callback.py`, and `observe-search.py`.
+Today's scripts are of two kinds:
 
-Three scripts need new calls: `usage.py`, `stream.py`, and
-`trace.py`. This deck was written on a machine with no network, so
-their real output is not in it yet. `code/run-live.sh` runs all
-three and saves the output. Each place that waits for output is
-marked **Output pending**.
+| Scripts | Model calls | Their numbers |
+|---|---|---|
+| `inspect-history.py`, `callback.py`, `observe-search.py` | none: they replay Session 9's calls from the DSPy cache | the same on every run, and the same as Session 9 |
+| `usage.py`, `stream.py`, `trace.py` | real calls, with the cache off | different on every run, because each reply is a new sample |
 
-The logic of `usage.py` and `stream.py` was tested against a
-stand-in model on the same machine. The stand-in returned fixed text
-and fixed token counts. `trace.py` was not tested at all, because
-MLflow was not installed.
+So the charged-twice email takes three attempts in §2 and §4, which
+replay Session 9. It takes two attempts in §6, which is a new run.
+
+`code/run-live.sh` runs the second group and saves the output under
+`code/state`. One run of all three makes about 100 model calls and
+costs about 3 cents.
 
 ## 2. Point 1: One Model Call
 
@@ -305,35 +304,45 @@ rely on a figure.
 ### The output
 
 `code/usage.py` runs the email twice. The first run has the cache
-off, so every call is a real call. The second run has the cache on,
-so every call is a cache hit.
-
-> **Output pending.** Run `code/run-live.sh`. Then paste the first
-> two tables of `code/state/usage-output.txt` here.
-
-The script then runs the six test emails with the cache off and
-prints the tokens and the dollars for each.
-
-> **Output pending.** Paste the third table of
-> `code/state/usage-output.txt` here: tokens for each email, the mean
-> cost of one email, the cost of 1,000 emails, and the share of the
-> larger model.
-
-### A cache hit has no usage
-
-This part is tested. On a cache hit, `get_lm_usage()` returns an
-empty dictionary. DSPy adds no usage for a call that it did not
-make. The same holds in the call history:
+off, so every call is a real call:
 
 ```
+--- one email, cache off: every call is a real call ---
+  model                             tokens in  tokens out   dollars
+  openrouter/openai/gpt-4.1-nano        1,335         251   0.00023
+  openrouter/openai/gpt-4.1-mini        3,155         403   0.00191
+  total                                                     0.00214
+  Session 9's spent() for this run : 0.00214
+```
+
+One email cost about a fifth of a cent. The price table and Session
+9's `spent()` agree, so the prices in the table are right for this
+run.
+
+The second run has the cache on, so every call is a cache hit:
+
+```
+--- the same email, cache on: every call is a cache hit ---
+  model                             tokens in  tokens out   dollars
+  (no entries)
+  total                                                     0.00000
+  Session 9's spent() for this run : 0.00360
+
 --- the last call of the cached run, in the history ---
   usage : {}
   cost  : 0.0001364
 ```
 
-The `cost` field keeps the price of the first, real call. Session
-9's `spent()` added up that field. So it reported the cost of a run
-with an empty cache, even when the run made no call at all.
+### A cache hit has no usage
+
+On a cache hit, `get_lm_usage()` returns an empty dictionary. DSPy
+adds no usage for a call that it did not make.
+
+The call history differs. Its `cost` field keeps the price of the
+first, real call. Session 9's `spent()` added up that field. So it
+reports $0.00360 for a run that made no call at all. That figure is
+the cost of the stored run from Session 9, which took three
+attempts.
 
 Both figures are useful, and they answer different questions:
 
@@ -345,6 +354,50 @@ Both figures are useful, and they answer different questions:
 In production the first question matters. A program that answers
 the same email twice pays once.
 
+### The test result
+
+The script then runs the six test emails with the cache off:
+
+```
+--- the six test emails, cache off ---
+   nano in  nano out  mini in  mini out   dollars | email
+     2,161       479    5,706       763   0.00391 | URGENT: the export button crashes th
+     1,944       455    5,578       806   0.00390 | My card was declined but you still m
+     1,261       260    2,631       281   0.00173 | I was charged twice for my March inv
+     1,519       303    3,179       386   0.00216 | Minor thing: the settings page missp
+     1,234       240    3,179       304   0.00198 | Could you add a CSV export option so
+     1,246       246    3,135       333   0.00201 | Just wanted to say the new dashboard
+mean for one email : $0.00261     for 1,000 emails : $2.61
+share of the larger model (judge and hints) : 89%
+```
+
+The cost of one email ranges from $0.0017 to $0.0039. The two most
+expensive emails used about twice the tokens of the others. The
+count does not say why. §4 fills that gap.
+
+The larger model takes 89% of the cost. The task model writes every
+label and every reply, and it takes 11%. Session 9 said that a
+reward function costs money on every email. This is the amount: the
+judge and the hint writer cost eight times as much as the rest of
+the program.
+
+### The provider can report the cost
+
+Our calls go through OpenRouter. With OpenRouter, each entry of the
+usage also has a `cost` field:
+
+```python
+{"openrouter/openai/gpt-4.1-nano": {"prompt_tokens": 2161, "completion_tokens": 479,
+                                    "total_tokens": 2640, "cost": 0.0004077, ...},
+ "openrouter/openai/gpt-4.1-mini": {"prompt_tokens": 5706, "completion_tokens": 763,
+                                    "total_tokens": 6469, "cost": 0.0035032, ...}}
+```
+
+That is the usage of the first test email. The two costs add up to
+$0.00391, the figure that the price table gave. Read the `cost`
+field when your provider sends it. Keep a price table for a provider
+that sends only tokens.
+
 ### What it shows
 
 - **One setting counts every call.** That includes the judge inside
@@ -352,8 +405,8 @@ the same email twice pays once.
 - **Usage is split by model.** The larger model does the judging and
   the hint writing. Session 9 said that it makes about five of the
   calls for each email, at four times the price for each token.
-- **A count needs a price.** DSPy 3.3.0 gives tokens. You supply the
-  price table.
+- **A count needs a price.** DSPy adds up tokens. The dollars come
+  from a price table or from the provider's own `cost` field.
 
 We delete `spent()`. That is the first of the three workarounds.
 
@@ -720,8 +773,7 @@ which.
 **MLflow** is an open-source tool that stores traces and shows them
 in a web page. It runs on your own machine and needs no account.
 
-**This section is not tested.** MLflow was not installed when this
-deck was written. The code follows the MLflow and DSPy documents.
+The numbers in this section come from MLflow 3.18.0.
 
 ### The code
 
@@ -749,43 +801,89 @@ To see the traces in a browser:
 mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
+The script reads the trace back with
+`mlflow.get_trace(trace_id, flush=True)`. MLflow writes a trace in
+the background. Without `flush=True`, the script asks for the trace
+before the write has finished and receives nothing.
+
 ### The output
 
-`code/trace.py` reads the trace back and prints it as a tree: one
-line for each span, with its type, its time, and its tokens.
+`code/trace.py` prints the trace as a tree: one line for each span,
+with its time. A module's line shows its output fields. A model
+call's line shows the model.
 
-> **Output pending.** Run `code/run-live.sh`. Then paste
-> `code/state/trace-output.txt` here, and add a screenshot of the
-> trace page.
+```
+--- the trace of one email, as a tree ---
+ObservedInbox.forward             12813 ms    4,554 tokens
+  Predict.forward                  1325 ms  -> category, urgency
+    LM.__call__                    1322 ms  gpt-4.1-nano
+  Tool.search_help_center           825 ms
+  Refine.forward                  10558 ms
+    ChainOfThought.forward         1240 ms  -> reasoning, reply
+      Predict.forward              1236 ms  -> reasoning, reply
+        LM.__call__                1231 ms  gpt-4.1-nano
+    Predict.forward                4154 ms  -> discussion, advice
+      LM.__call__                  4141 ms  gpt-4.1-mini
+    ChainOfThought.forward         2546 ms  -> reasoning, reply
+      Predict.forward              2543 ms  -> reasoning, reply
+        LM.__call__                2533 ms  gpt-4.1-nano
+    Predict.forward                1618 ms  -> verdict
+      LM.__call__                  1610 ms  gpt-4.1-mini
+    Predict.forward                 979 ms  -> verdict
+      LM.__call__                   971 ms  gpt-4.1-mini
+```
 
-### What to look for
+This run is new, so its replies are new samples. The email took two
+attempts here. The stored run of §4 took three.
 
-Check each of these in the tree. We expect them from §4 and §5, and
-the output will confirm or correct them:
+### How to read the tree
 
-- **The loop is a subtree.** Under `Refine` there is one `draft`
-  span for each attempt, with the hint writer between them.
-- **The judge is in the tree.** Its spans sit under `Refine`, because
-  the reward function runs inside the loop. The reward function
-  itself has no span.
-- **The search is in the tree.** The `dspy.Tool` wrapper of §5 gives
-  it a span. With the plain `GroundedInbox`, the tree has no search.
-- **Each span has a time.** A real run shows where the seconds go.
+- **The loop is a subtree.** Under `Refine.forward` there are two
+  `ChainOfThought.forward` spans, one for each attempt. The hint
+  writer is between them. It is the span that writes `discussion`
+  and `advice`.
+- **The judge is in the tree.** Its two spans write `verdict`. They
+  sit under `Refine`, because the reward function runs inside the
+  loop. The reward function itself has no span, as §4 predicted.
+- **Attempt 1 has no judge span.** The rule returned 0.0 first. This
+  is the pattern of §4.
+- **The search is in the tree.** `Tool.search_help_center` took 825
+  ms. The wrapper of §5 gives it a span. A plain retriever has none.
+- **The time has a shape.** The run took 12.8 seconds. The loop took
+  10.6 of them, and the hint writer alone took 4.2. That one call is
+  a third of the customer's wait.
+
+MLflow names every predictor `Predict.forward`. To tell `triage`
+from the judge, read the output fields, or open the span in the web
+page and read its inputs. Our callback of §4 gave each step its own
+name.
 
 ### The gap: tokens with no cost
 
-The MLflow issue tracker has an open report on this, issue #27961.
-For a DSPy program, MLflow puts the token count on the span of a
-module and the model name on the span of a model call. It computes a
-cost only from a span that has both. So a DSPy trace shows tokens
-and no cost.
+```
+--- what the trace holds ---
+spans                 : 29, of which 12 are adapter steps, not shown
+spans with tokens     : 1
+spans with a cost     : 0
+tokens for the trace  : {'input_tokens': 3940, 'output_tokens': 614, 'total_tokens': 4554}
+DSPy's own count      : {'gpt-4.1-nano': 1594, 'gpt-4.1-mini': 2960}
+```
 
-`trace.py` prints the number of spans that have a cost. If the
-number is 0, use the price table of §3.
+The trace has 29 spans. One of them has a token count: the root.
+None has a cost.
 
-The report also says that a cache hit is hard to tell from a real
-call inside a callback. §3 showed the same difficulty in the
-history.
+The token count is correct. It is the total of DSPy's own count for
+the two models: 1,594 and 2,960 make 4,554. MLflow reads it from
+`get_lm_usage()`, the call of §3.
+
+The cost is missing for this reason. MLflow computes a cost from a
+span that has both a model name and a token count. The root span has
+the tokens and no model. Each `LM.__call__` span has the model and
+no tokens. The MLflow issue tracker has an open report on this,
+issue #27961.
+
+So the trace shows where the time goes, and it does not show where
+the money goes. For the money, use §3.
 
 ### Traces during optimization
 
@@ -860,28 +958,59 @@ async stream, which a web server uses.
 ### The output
 
 `code/stream.py` runs the observed inbox with the cache off. It
-prints each item with the time since the start.
+prints each item with the time since the start:
 
-> **Output pending.** Run `code/run-live.sh`. Then paste the first
-> block of `code/state/stream-output.txt` here.
+```
+--- the observed inbox, cache off ---
+   4.76s  status  Searching the help center ...
+   4.88s  status  Found 3 passages. Writing the reply ...
+   5.82s  piece   'Thank you for bringing'
+   5.93s  piece   ' this to our attention. Please'
+   5.93s  piece   ' email support@'
+   5.93s  piece   'planbook.example with the details'
+   5.93s  piece   ' of the duplicate charge, including the'
+   5.93s  piece   ' charge'
+         ...     2 more pieces
+   6.41s  final   Prediction
+pieces of the reply : 8
+first piece after   : 5.82s
+the pieces, joined  : Thank you for bringing this to our attention. Please email
+                      support@planbook.example with the details of the duplicate
+                      charge, including the charge dates and amounts, so we can
+                      investigate and respond promptly.
+the final reply     : [PRIORITY] Thank you for bringing this to our attention.
+                      Please email support@planbook.example with the details of the
+                      duplicate charge, including the charge dates and amounts, so
+                      we can investigate and respond promptly.
+```
 
-Two things to check in the output:
+The first 4.76 seconds are the start of the process and the `triage`
+call. Then the output shows four things:
 
-- **The time of the first piece.** The customer starts to read
-  then, not when the reply is complete.
+- **The status lines come first.** The customer learns that the
+  program is at work before the model writes a word.
+- **A piece is several tokens.** The reply arrived in 8 pieces. The
+  listener holds tokens back until it knows that they belong to the
+  `reply` field.
+- **The gain is small for a short reply.** The first piece arrived
+  at 5.82 seconds and the whole reply at 6.41. The customer starts
+  to read 0.6 seconds sooner. A long reply gains more.
 - **The pieces do not have `[PRIORITY]`.** The listener follows the
   `reply` field of `draft`. Plain Python adds the prefix after
   `draft` ends. So the stream and the final reply differ.
 
+This run has no loop, and the reply is a redirect. Nothing checked
+it.
+
 ### A cache hit has no pieces
 
-The script runs the same program again with the cache on. This part
-is tested. Here is a sketch of the stream, without the times:
+The script runs the same program again with the cache on:
 
-```text
-status  Searching the help center ...
-status  Found 3 passages. Writing the reply ...
-final   Prediction
+```
+--- the same program, cache on, second run ---
+   0.01s  status  Searching the help center ...
+   0.12s  status  Found 3 passages. Writing the reply ...
+   0.13s  final   Prediction
 pieces of the reply : 0
 ```
 
@@ -891,26 +1020,35 @@ that reads a stream must handle a stream with no pieces.
 
 ### A retry loop has no pieces
 
-The script then runs the `Refine` program with the cache off.
+The script then runs the `Refine` program with the cache off:
 
-> **Output pending.** Paste the third block of
-> `code/state/stream-output.txt` here.
+```
+--- the Refine program, cache off ---
+   3.72s  status  Searching the help center ...
+   3.83s  status  Found 3 passages. Writing the reply ...
+  11.91s  final   Prediction
+pieces of the reply : 0
+the final reply     : [PRIORITY] Thank you for reaching out. Your duplicate charge
+                      for March has been flagged, and our support team is working to
+                      process your refund promptly. You should receive an update
+                      within the next two business days. We appreciate your
+                      patience.
+```
 
-In the test against the stand-in model, the stream of the `Refine`
-program had status lines, no pieces, and then the final prediction.
-The cause is in DSPy's code, so we expect the same from a real
-model:
+The stream has two status lines, then eight seconds of nothing, then
+the whole reply. No piece arrived. The cause is in DSPy's code:
 
 - `streamify` ties a listener to one predictor object. Here that
   object is `draft`.
 - `Refine` makes a copy of the wrapped module for each attempt.
 - The copies write the replies. No listener follows a copy.
 
-This is a limit of the tools. It is also the correct behaviour. Look
-at the charged-twice email in §4. Attempt 1 told the customer to
-email support. The loop scored it 0.0 and threw it away. With a
-stream, the customer reads that reply before the loop can judge it.
-A program cannot take back a piece that it has sent.
+This is a limit of the tools. It is also the correct behaviour.
+Compare the two replies above. The stream with no loop showed the
+customer a redirect. The loop sent a reply with no redirect, and it
+took eight seconds to do so. With both a stream and a loop, the
+customer reads the redirect before the loop can judge it. A program
+cannot take back a piece that it has sent.
 
 So choose one for each step:
 
@@ -1017,7 +1155,10 @@ it, who can read it, and when to delete it.
 4. **DSPy reports only the steps that it runs.** Plain Python is
    invisible until you wrap it. A `dspy.Tool` made the search a
    step, and it did not change the program.
-5. **A loop stops the stream.** `Refine` copies the step that it
+5. **A trace shows the time, and usage shows the money.** The hint
+   writer took a third of a 12.8-second run. The larger model took
+   89% of the cost. MLflow shows the first and not the second.
+6. **A loop stops the stream.** `Refine` copies the step that it
    wraps, so no piece reaches the listener. A program cannot take
    back a piece that it has sent.
 
@@ -1047,5 +1188,7 @@ changes.
 4. Add a cap to `InboxCallback`. Count the model calls for each
    email, and print a warning when one email makes more than ten.
    Run the six test emails and report which emails pass the cap.
-5. Run `code/trace.py` and open the trace page. Find the slowest
-   span of the charged-twice email. Say which model made the call.
+5. Run `code/trace.py` and open the trace page with `mlflow ui`.
+   Open the hint writer's span and read its inputs. Then change
+   `ObservedInbox` to `GroundedInbox` in the script, run it again,
+   and say which span is missing.

@@ -1,0 +1,17 @@
+ObservedInbox.forward             12813 ms    4,554 tokens
+  Predict.forward                  1325 ms  -> category, urgency
+    LM.__call__                    1322 ms  gpt-4.1-nano
+  Tool.search_help_center           825 ms
+  Refine.forward                  10558 ms
+    ChainOfThought.forward         1240 ms  -> reasoning, reply
+      Predict.forward              1236 ms  -> reasoning, reply
+        LM.__call__                1231 ms  gpt-4.1-nano
+    Predict.forward                4154 ms  -> discussion, advice
+      LM.__call__                  4141 ms  gpt-4.1-mini
+    ChainOfThought.forward         2546 ms  -> reasoning, reply
+      Predict.forward              2543 ms  -> reasoning, reply
+        LM.__call__                2533 ms  gpt-4.1-nano
+    Predict.forward                1618 ms  -> verdict
+      LM.__call__                  1610 ms  gpt-4.1-mini
+    Predict.forward                 979 ms  -> verdict
+      LM.__call__                   971 ms  gpt-4.1-mini

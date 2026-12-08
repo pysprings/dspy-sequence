@@ -628,20 +628,40 @@ that calls through LiteLLM’s text and Responses routes can finish inside
 <code>streamify</code> with no pieces.</li>
 </ul>
 <h3 id="how-todays-numbers-were-made">How today’s numbers were made</h3>
-<p>Three of today’s scripts replay Session 9’s model calls from the DSPy
-cache. They make no new call, and their output in this deck is real:
-<code>inspect-history.py</code>, <code>callback.py</code>, and
-<code>observe-search.py</code>.</p>
-<p>Three scripts need new calls: <code>usage.py</code>,
-<code>stream.py</code>, and <code>trace.py</code>. This deck was written
-on a machine with no network, so their real output is not in it yet.
-<code>code/run-live.sh</code> runs all three and saves the output. Each
-place that waits for output is marked <strong>Output
-pending</strong>.</p>
-<p>The logic of <code>usage.py</code> and <code>stream.py</code> was
-tested against a stand-in model on the same machine. The stand-in
-returned fixed text and fixed token counts. <code>trace.py</code> was
-not tested at all, because MLflow was not installed.</p>
+<p>Today’s scripts are of two kinds:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Scripts</th>
+<th>Model calls</th>
+<th>Their numbers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>inspect-history.py</code>, <code>callback.py</code>,
+<code>observe-search.py</code></td>
+<td>none: they replay Session 9’s calls from the DSPy cache</td>
+<td>the same on every run, and the same as Session 9</td>
+</tr>
+<tr>
+<td><code>usage.py</code>, <code>stream.py</code>,
+<code>trace.py</code></td>
+<td>real calls, with the cache off</td>
+<td>different on every run, because each reply is a new sample</td>
+</tr>
+</tbody>
+</table>
+<p>So the charged-twice email takes three attempts in §2 and §4, which
+replay Session 9. It takes two attempts in §6, which is a new run.</p>
+<p><code>code/run-live.sh</code> runs the second group and saves the
+output under <code>code/state</code>. One run of all three makes about
+100 model calls and costs about 3 cents.</p>
 <h2 id="point-1-one-model-call">2. Point 1: One Model Call</h2>
 <figure>
 <img role="img" aria-label="The observation diagram with marker 1 ringed: the model call of draft. The other five markers are faint." src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDYyMCIgd2lkdGg9IjEwMDAiIGhlaWdodD0iNjIwIiBmb250LWZhbWlseT0iSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiI+CiAgPHRpdGxlPlRoZSBncm91bmRlZCBpbmJveCB3aXRoIGl0cyBSZWZpbmUgbG9vcCwgYW5kIHRoZSBzaXggcGxhY2VzIHdoZXJlIFNlc3Npb24gMTAgb2JzZXJ2ZXMgaXQ8L3RpdGxlPgogIDxkZWZzPgogICAgPG1hcmtlciBpZD0iYXJyb3ciIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjciIG1hcmtlckhlaWdodD0iNyIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPgogICAgICA8cGF0aCBkPSJNIDAgMCBMIDEwIDUgTCAwIDEwIHoiIGZpbGw9IiM1NTUiLz4KICAgIDwvbWFya2VyPgogICAgPG1hcmtlciBpZD0iYXJyb3ctcCIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNiIgbWFya2VySGVpZ2h0PSI2IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+CiAgICAgIDxwYXRoIGQ9Ik0gMCAwIEwgMTAgNSBMIDAgMTAgeiIgZmlsbD0iIzhlNDRhZCIvPgogICAgPC9tYXJrZXI+CiAgICA8c3R5bGU+CiAgICAgIC5wcmVkICB7IGZpbGw6ICNkOWYzZjA7IHN0cm9rZTogIzJhOWQ4Zjsgc3Ryb2tlLXdpZHRoOiAyOyB9CiAgICAgIC5jb2RlICB7IGZpbGw6ICNmMGYwZjA7IHN0cm9rZTogIzg4ODsgc3Ryb2tlLXdpZHRoOiAyOyB9CiAgICAgIC5kYXRhICB7IGZpbGw6ICNmZmY7IHN0cm9rZTogIzU1NTsgc3Ryb2tlLXdpZHRoOiAxLjU7IH0KICAgICAgLm5hbWUgIHsgZm9udC1zaXplOiAxNnB4OyBmb250LXdlaWdodDogYm9sZDsgZmlsbDogIzIyMjsgdGV4dC1hbmNob3I6IG1pZGRsZTsgfQogICAgICAua2luZCAgeyBmb250LXNpemU6IDEycHg7IGZpbGw6ICM1NTU7IHRleHQtYW5jaG9yOiBtaWRkbGU7IH0KICAgICAgLmxhYmVsIHsgZm9udC1zaXplOiAxM3B4OyBmb250LXN0eWxlOiBpdGFsaWM7IGZpbGw6ICMzMzM7IH0KICAgICAgLmZsb3cgIHsgZmlsbDogbm9uZTsgc3Ryb2tlOiAjNTU1OyBzdHJva2Utd2lkdGg6IDEuNjsgbWFya2VyLWVuZDogdXJsKCNhcnJvdyk7IH0KICAgICAgLmxpbmUgIHsgZmlsbDogbm9uZTsgc3Ryb2tlOiAjNTU1OyBzdHJva2Utd2lkdGg6IDEuNjsgfQogICAgICAubG9vcCAgeyBmaWxsOiBub25lOyBzdHJva2U6ICM5OTk7IHN0cm9rZS13aWR0aDogMS40OyBzdHJva2UtZGFzaGFycmF5OiA2IDQ7IH0KICAgICAgLnByb2JlIHsgZmlsbDogbm9uZTsgc3Ryb2tlOiAjOGU0NGFkOyBzdHJva2Utd2lkdGg6IDIuNDsgbWFya2VyLWVuZDogdXJsKCNhcnJvdy1wKTsgfQogICAgICAucnVuICAgeyBmaWxsOiBub25lOyBzdHJva2U6ICM4ZTQ0YWQ7IHN0cm9rZS13aWR0aDogMjsgc3Ryb2tlLWRhc2hhcnJheTogOSA1OyB9CiAgICAgIC5kb3QgICB7IGZpbGw6ICM4ZTQ0YWQ7IHN0cm9rZTogI2ZmZjsgc3Ryb2tlLXdpZHRoOiAxLjU7IH0KICAgICAgLm51bSAgIHsgZm9udC1zaXplOiAxM3B4OyBmb250LXdlaWdodDogYm9sZDsgZmlsbDogI2ZmZjsgdGV4dC1hbmNob3I6IG1pZGRsZTsgfQogICAgICAua2V5ICAgeyBmb250LXNpemU6IDE0cHg7IGZpbGw6ICMyMjI7IH0KICAgICAgLm5vdyAuZG90IHsgc3Ryb2tlOiAjZjVhNjIzOyBzdHJva2Utd2lkdGg6IDQ7IH0KICAgICAgLm5vdyAua2V5IHsgZm9udC13ZWlnaHQ6IGJvbGQ7IH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMDAwIiBoZWlnaHQ9IjYyMCIgZmlsbD0iI2ZlZmVmZSIvPgoKICA8IS0tID09PT09PT09PT09PT09PT09PT09PSB0aGUgcHJvZ3JhbSA9PT09PT09PT09PT09PT09PT09PT0gLS0+CgogIDwhLS0gZGF0YTogdGhlIGVtYWlsIC0tPgogIDxyZWN0IGNsYXNzPSJkYXRhIiB4PSIyNCIgeT0iMjEyIiB3aWR0aD0iOTYiIGhlaWdodD0iNTYiIHJ4PSIyOCIvPgogIDx0ZXh0IGNsYXNzPSJuYW1lIiB4PSI3MiIgeT0iMjQ1Ij5lbWFpbDwvdGV4dD4KCiAgPCEtLSB0aGUgZW1haWwgZmVlZHMgdGhyZWUgc3RlcHMgLS0+CiAgPHBhdGggY2xhc3M9ImxpbmUiIGQ9Ik0gMTIwIDI0MCBIIDE1MCBWIDgwIi8+CiAgPGNpcmNsZSBjeD0iMTUwIiBjeT0iMjQwIiByPSIzIiBmaWxsPSIjNTU1Ii8+CiAgPGNpcmNsZSBjeD0iMTUwIiBjeT0iMTYwIiByPSIzIiBmaWxsPSIjNTU1Ii8+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gMTUwIDgwIEggMTg0Ii8+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gMTUwIDE2MCBIIDE4NCIvPgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDE1MCAyNDAgSCAxODQiLz4KCiAgPCEtLSB0cmlhZ2UgLS0+CiAgPHJlY3QgY2xhc3M9InByZWQiIHg9IjE4NSIgeT0iNTAiIHdpZHRoPSIxNTAiIGhlaWdodD0iNjAiIHJ4PSI4Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9IjI2MCIgeT0iNzYiPnRyaWFnZTwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iMjYwIiB5PSI5NiI+UHJlZGljdDwvdGV4dD4KCiAgPCEtLSBleHRyYWN0IC0tPgogIDxyZWN0IGNsYXNzPSJwcmVkIiB4PSIxODUiIHk9IjEzMCIgd2lkdGg9IjE1MCIgaGVpZ2h0PSI2MCIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iMjYwIiB5PSIxNTYiPmV4dHJhY3Q8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjI2MCIgeT0iMTc2Ij5QcmVkaWN0LCBidWcgcmVwb3J0cyBvbmx5PC90ZXh0PgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDMzNSAxNjAgSCAzNzQiLz4KICA8cmVjdCBjbGFzcz0iZGF0YSIgeD0iMzc1IiB5PSIxNDUiIHdpZHRoPSI3MCIgaGVpZ2h0PSIzMCIgcng9IjE1Ii8+CiAgPHRleHQgY2xhc3M9ImxhYmVsIiB4PSI0MTAiIHk9IjE2NSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+dGlja2V0PC90ZXh0PgoKICA8IS0tIHNlYXJjaCAtLT4KICA8cmVjdCBjbGFzcz0iY29kZSIgeD0iMTg1IiB5PSIyMTAiIHdpZHRoPSIxNTAiIGhlaWdodD0iNjAiIHJ4PSI4Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9IjI2MCIgeT0iMjM2Ij5zZWFyY2g8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjI2MCIgeT0iMjU2Ij5yZXRyaWV2ZXIsIGsgPSAzPC90ZXh0PgoKICA8IS0tIGtub3dsZWRnZSBiYXNlIC0tPgogIDxyZWN0IGNsYXNzPSJkYXRhIiB4PSIxODUiIHk9IjMwNiIgd2lkdGg9IjE1MCIgaGVpZ2h0PSI0NiIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iMjYwIiB5PSIzMjYiIHN0eWxlPSJmb250LXNpemU6MTRweCI+a25vd2xlZGdlIGJhc2U8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjI2MCIgeT0iMzQzIj4zMiBwYXNzYWdlczwvdGV4dD4KICA8cGF0aCBjbGFzcz0iZmxvdyIgZD0iTSAyNjAgMzA2IFYgMjcxIi8+CgogIDwhLS0gdHJpYWdlIG91dHB1dHMgLS0+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gMzM1IDY2IEggODk1IFYgMjA5Ii8+CiAgPHRleHQgY2xhc3M9ImxhYmVsIiB4PSI2NjAiIHk9IjU4Ij51cmdlbmN5PC90ZXh0PgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDMzNSA5NCBIIDUwMCBWIDIwOSIvPgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iMzUwIiB5PSI4OCI+Y2F0ZWdvcnk8L3RleHQ+CgogIDwhLS0gc2VhcmNoIHRvIGRyYWZ0IC0tPgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDMzNSAyNDAgSCA0MjQiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjM4MCIgeT0iMjMyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5jb250ZXh0PC90ZXh0PgoKICA8IS0tIHRoZSBSZWZpbmUgbG9vcCAtLT4KICA8cmVjdCBjbGFzcz0ibG9vcCIgeD0iNDEyIiB5PSIxOTYiIHdpZHRoPSIzOTIiIGhlaWdodD0iMTk4IiByeD0iMTAiLz4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iNDIwIiB5PSI0MTAiIHN0eWxlPSJ0ZXh0LWFuY2hvcjpzdGFydCI+UmVmaW5lIGxvb3A6IHVwIHRvIDMgYXR0ZW1wdHM8L3RleHQ+CgogIDwhLS0gZHJhZnQgLS0+CiAgPHJlY3QgY2xhc3M9InByZWQiIHg9IjQyNSIgeT0iMjEwIiB3aWR0aD0iMTUwIiBoZWlnaHQ9IjYwIiByeD0iOCIvPgogIDx0ZXh0IGNsYXNzPSJuYW1lIiB4PSI1MDAiIHk9IjIzNiI+ZHJhZnQ8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjUwMCIgeT0iMjU2Ij5DaGFpbk9mVGhvdWdodDwvdGV4dD4KICA8cGF0aCBjbGFzcz0iZmxvdyIgZD0iTSA1NzUgMjQwIEggNjM5Ii8+CiAgPHRleHQgY2xhc3M9ImxhYmVsIiB4PSI2MDciIHk9IjIzMiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+cmVwbHk8L3RleHQ+CgogIDwhLS0gcmV3YXJkIGZ1bmN0aW9uIC0tPgogIDxyZWN0IGNsYXNzPSJjb2RlIiB4PSI2NDAiIHk9IjIxMCIgd2lkdGg9IjE1MCIgaGVpZ2h0PSI2MCIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iNzE1IiB5PSIyMzYiPnJld2FyZCBmdW5jdGlvbjwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iNzE1IiB5PSIyNTYiPmEgcnVsZSwgdGhlbiB0aGUganVkZ2U8L3RleHQ+CgogIDwhLS0ganVkZ2UgLS0+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gNzUwIDI3MCBWIDMyOSIvPgogIDxyZWN0IGNsYXNzPSJwcmVkIiB4PSI2NzUiIHk9IjMzMCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSI1MCIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iNzM1IiB5PSIzNTIiIHN0eWxlPSJmb250LXNpemU6MTRweCI+anVkZ2U8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjczNSIgeT0iMzY5Ij5sYXJnZXIgbW9kZWw8L3RleHQ+CgogIDwhLS0gaGludCB3cml0ZXIgLS0+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gNjYwIDI3MCBWIDM1NSBIIDU3NiIvPgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iNjE0IiB5PSIzNDciIHRleHQtYW5jaG9yPSJtaWRkbGUiPmxvdyByZXdhcmQ8L3RleHQ+CiAgPHJlY3QgY2xhc3M9InByZWQiIHg9IjQyNSIgeT0iMzMwIiB3aWR0aD0iMTUwIiBoZWlnaHQ9IjUwIiByeD0iOCIvPgogIDx0ZXh0IGNsYXNzPSJuYW1lIiB4PSI1MDAiIHk9IjM1MiIgc3R5bGU9ImZvbnQtc2l6ZToxNHB4Ij5oaW50IHdyaXRlcjwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iNTAwIiB5PSIzNjkiPmhpZGRlbiBwcmVkaWN0b3I8L3RleHQ+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gNTAwIDMzMCBWIDI3MSIvPgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iNTA4IiB5PSIzMDUiPmhpbnQ8L3RleHQ+CgogIDwhLS0gcHJlZml4IC0tPgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDc5MCAyNDAgSCA4MTkiLz4KICA8cmVjdCBjbGFzcz0iY29kZSIgeD0iODIwIiB5PSIyMTAiIHdpZHRoPSIxNTAiIGhlaWdodD0iNjAiIHJ4PSI4Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9Ijg5NSIgeT0iMjM2IiBzdHlsZT0iZm9udC1zaXplOjE0cHgiPmFkZCBbUFJJT1JJVFldPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJraW5kIiB4PSI4OTUiIHk9IjI1NiI+d2hlbiB1cmdlbmN5IGlzIGhpZ2g8L3RleHQ+CgogIDwhLS0gZmluYWwgcmVwbHkgLS0+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gODk1IDI3MCBWIDMyOSIvPgogIDxyZWN0IGNsYXNzPSJkYXRhIiB4PSI4MTIiIHk9IjMzMCIgd2lkdGg9IjE2NiIgaGVpZ2h0PSI1MCIgcng9IjI1Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9Ijg5NSIgeT0iMzYwIiBzdHlsZT0iZm9udC1zaXplOjE0cHgiPnJlcGx5IHRvIHRoZSBjdXN0b21lcjwvdGV4dD4KCiAgPCEtLSA9PT09PT09PT09PT09PT09PT09PT0gdGhlIG9ic2VydmF0aW9uIHBvaW50cyA9PT09PT09PT09PT09PT09PT09PT0gLS0+CgogIDwhLS0gNTogdGhlIHdob2xlIHJ1biAtLT4KICA8ZyBpZD0icDUiIG9wYWNpdHk9IjAuMTgiPgogICAgPHJlY3QgY2xhc3M9InJ1biIgeD0iMTAiIHk9IjI4IiB3aWR0aD0iOTgwIiBoZWlnaHQ9IjQyNCIgcng9IjEyIi8+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSI5NjgiIGN5PSIyOCIgcj0iMTIiLz4KICAgIDx0ZXh0IGNsYXNzPSJudW0iIHg9Ijk2OCIgeT0iMzIuNSI+NTwvdGV4dD4KICA8L2c+CgogIDwhLS0gMTogb25lIG1vZGVsIGNhbGwgLS0+CiAgPGcgaWQ9InAxIiBjbGFzcz0ibm93Ij4KICAgIDxwYXRoIGNsYXNzPSJwcm9iZSIgZD0iTSA0NjggMTcyIFYgMjA3Ii8+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSI0NjgiIGN5PSIxNjIiIHI9IjEyIi8+CiAgICA8dGV4dCBjbGFzcz0ibnVtIiB4PSI0NjgiIHk9IjE2Ni41Ij4xPC90ZXh0PgogIDwvZz4KCiAgPCEtLSAyOiBldmVyeSBtb2RlbCBjYWxsIC0tPgogIDxnIGlkPSJwMiIgb3BhY2l0eT0iMC4xOCI+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSIzMzUiIGN5PSI1MCIgcj0iMTAiLz48dGV4dCBjbGFzcz0ibnVtIiB4PSIzMzUiIHk9IjU0LjUiPjI8L3RleHQ+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSIzMzUiIGN5PSIxMzAiIHI9IjEwIi8+PHRleHQgY2xhc3M9Im51bSIgeD0iMzM1IiB5PSIxMzQuNSI+MjwvdGV4dD4KICAgIDxjaXJjbGUgY2xhc3M9ImRvdCIgY3g9IjU3NSIgY3k9IjIxMCIgcj0iMTAiLz48dGV4dCBjbGFzcz0ibnVtIiB4PSI1NzUiIHk9IjIxNC41Ij4yPC90ZXh0PgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iNzk1IiBjeT0iMzMwIiByPSIxMCIvPjx0ZXh0IGNsYXNzPSJudW0iIHg9Ijc5NSIgeT0iMzM0LjUiPjI8L3RleHQ+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSI0MjUiIGN5PSIzODAiIHI9IjEwIi8+PHRleHQgY2xhc3M9Im51bSIgeD0iNDI1IiB5PSIzODQuNSI+MjwvdGV4dD4KICA8L2c+CgogIDwhLS0gMzogdGhlIGxvb3AgLS0+CiAgPGcgaWQ9InAzIiBvcGFjaXR5PSIwLjE4Ij4KICAgIDxwYXRoIGNsYXNzPSJwcm9iZSIgZD0iTSA2MTggNDE4IFYgMzYwIi8+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSI2MTgiIGN5PSI0MjgiIHI9IjEyIi8+CiAgICA8dGV4dCBjbGFzcz0ibnVtIiB4PSI2MTgiIHk9IjQzMi41Ij4zPC90ZXh0PgogIDwvZz4KCiAgPCEtLSA0OiB0aGUgc2VhcmNoIC0tPgogIDxnIGlkPSJwNCIgb3BhY2l0eT0iMC4xOCI+CiAgICA8cGF0aCBjbGFzcz0icHJvYmUiIGQ9Ik0gMzgwIDI4MiBWIDI0NSIvPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iMzgwIiBjeT0iMjkyIiByPSIxMiIvPgogICAgPHRleHQgY2xhc3M9Im51bSIgeD0iMzgwIiB5PSIyOTYuNSI+NDwvdGV4dD4KICA8L2c+CgogIDwhLS0gNjogdGhlIHJlcGx5IGFzIGl0IGZvcm1zIC0tPgogIDxnIGlkPSJwNiIgb3BhY2l0eT0iMC4xOCI+CiAgICA8cGF0aCBjbGFzcz0icHJvYmUiIGQ9Ik0gODk1IDQxNiBWIDM4NCIvPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iODk1IiBjeT0iNDI2IiByPSIxMiIvPgogICAgPHRleHQgY2xhc3M9Im51bSIgeD0iODk1IiB5PSI0MzAuNSI+NjwvdGV4dD4KICA8L2c+CgogIDwhLS0gPT09PT09PT09PT09PT09PT09PT09IHRoZSBrZXkgPT09PT09PT09PT09PT09PT09PT09IC0tPgogIDx0ZXh0IHg9IjMwIiB5PSI0ODIiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjOGU0NGFkIj5XaGF0IHdlIHdhbnQgdG8gb2JzZXJ2ZTwvdGV4dD4KICA8ZyBpZD0iazEiIGNsYXNzPSJub3ciPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iNDAiIGN5PSI1MDYiIHI9IjExIi8+PHRleHQgY2xhc3M9Im51bSIgeD0iNDAiIHk9IjUxMC41Ij4xPC90ZXh0PgogICAgPHRleHQgY2xhc3M9ImtleSIgeD0iNjAiIHk9IjUxMSI+T25lIG1vZGVsIGNhbGw6IHRoZSBwcm9tcHQgYW5kIHRoZSByYXcgcmVwbHk8L3RleHQ+CiAgPC9nPgogIDxnIGlkPSJrMiIgb3BhY2l0eT0iMC4xOCI+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSI0MCIgY3k9IjUzNiIgcj0iMTEiLz48dGV4dCBjbGFzcz0ibnVtIiB4PSI0MCIgeT0iNTQwLjUiPjI8L3RleHQ+CiAgICA8dGV4dCBjbGFzcz0ia2V5IiB4PSI2MCIgeT0iNTQxIj5FdmVyeSBtb2RlbCBjYWxsOiB0aGUgdG9rZW5zIGFuZCB0aGUgY29zdDwvdGV4dD4KICA8L2c+CiAgPGcgaWQ9ImszIiBvcGFjaXR5PSIwLjE4Ij4KICAgIDxjaXJjbGUgY2xhc3M9ImRvdCIgY3g9IjQwIiBjeT0iNTY2IiByPSIxMSIvPjx0ZXh0IGNsYXNzPSJudW0iIHg9IjQwIiB5PSI1NzAuNSI+MzwvdGV4dD4KICAgIDx0ZXh0IGNsYXNzPSJrZXkiIHg9IjYwIiB5PSI1NzEiPlRoZSBsb29wOiBlYWNoIGF0dGVtcHQsIGl0cyByZXdhcmQgYW5kIGl0cyBoaW50PC90ZXh0PgogIDwvZz4KICA8ZyBpZD0iazQiIG9wYWNpdHk9IjAuMTgiPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iNTIwIiBjeT0iNTA2IiByPSIxMSIvPjx0ZXh0IGNsYXNzPSJudW0iIHg9IjUyMCIgeT0iNTEwLjUiPjQ8L3RleHQ+CiAgICA8dGV4dCBjbGFzcz0ia2V5IiB4PSI1NDAiIHk9IjUxMSI+VGhlIHNlYXJjaDogdGhlIHBhc3NhZ2VzIHRoYXQgY2FtZSBiYWNrPC90ZXh0PgogIDwvZz4KICA8ZyBpZD0iazUiIG9wYWNpdHk9IjAuMTgiPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iNTIwIiBjeT0iNTM2IiByPSIxMSIvPjx0ZXh0IGNsYXNzPSJudW0iIHg9IjUyMCIgeT0iNTQwLjUiPjU8L3RleHQ+CiAgICA8dGV4dCBjbGFzcz0ia2V5IiB4PSI1NDAiIHk9IjU0MSI+VGhlIHdob2xlIHJ1bjogZXZlcnkgc3RlcCwgaW4gb3JkZXIsIHdpdGggaXRzIHRpbWU8L3RleHQ+CiAgPC9nPgogIDxnIGlkPSJrNiIgb3BhY2l0eT0iMC4xOCI+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSI1MjAiIGN5PSI1NjYiIHI9IjExIi8+PHRleHQgY2xhc3M9Im51bSIgeD0iNTIwIiB5PSI1NzAuNSI+NjwvdGV4dD4KICAgIDx0ZXh0IGNsYXNzPSJrZXkiIHg9IjU0MCIgeT0iNTcxIj5UaGUgcmVwbHkgYXMgaXQgZm9ybXMsIHRva2VuIGJ5IHRva2VuPC90ZXh0PgogIDwvZz4KCiAgPCEtLSBsZWdlbmQgb2YgYm94IGtpbmRzIC0tPgogIDxyZWN0IGNsYXNzPSJwcmVkIiB4PSIzMCIgeT0iNTkyIiB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHJ4PSIzIi8+CiAgPHRleHQgeD0iNTQiIHk9IjYwNSIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzMyI+cHJlZGljdG9yOiBjYWxscyB0aGUgbW9kZWw8L3RleHQ+CiAgPHJlY3QgY2xhc3M9ImNvZGUiIHg9IjI0MCIgeT0iNTkyIiB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHJ4PSIzIi8+CiAgPHRleHQgeD0iMjY0IiB5PSI2MDUiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMzMzMiPnBsYWluIFB5dGhvbjwvdGV4dD4KICA8cmVjdCBjbGFzcz0iZGF0YSIgeD0iMzcwIiB5PSI1OTIiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgcng9IjgiLz4KICA8dGV4dCB4PSIzOTQiIHk9IjYwNSIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzMyI+ZGF0YTwvdGV4dD4KPC9zdmc+Cg==" alt="The observation diagram with marker 1 ringed: the model call of draft. The other five markers are faint." />
@@ -812,32 +832,34 @@ two:</p>
 rely on a figure.</p>
 <h3 id="the-output-1">The output</h3>
 <p><code>code/usage.py</code> runs the email twice. The first run has
-the cache off, so every call is a real call. The second run has the
-cache on, so every call is a cache hit.</p>
-<blockquote>
-<p><strong>Output pending.</strong> Run <code>code/run-live.sh</code>.
-Then paste the first two tables of
-<code>code/state/usage-output.txt</code> here.</p>
-</blockquote>
-<p>The script then runs the six test emails with the cache off and
-prints the tokens and the dollars for each.</p>
-<blockquote>
-<p><strong>Output pending.</strong> Paste the third table of
-<code>code/state/usage-output.txt</code> here: tokens for each email,
-the mean cost of one email, the cost of 1,000 emails, and the share of
-the larger model.</p>
-</blockquote>
-<h3 id="a-cache-hit-has-no-usage">A cache hit has no usage</h3>
-<p>This part is tested. On a cache hit, <code>get_lm_usage()</code>
-returns an empty dictionary. DSPy adds no usage for a call that it did
-not make. The same holds in the call history:</p>
-<pre><code>--- the last call of the cached run, in the history ---
+the cache off, so every call is a real call:</p>
+<pre><code>--- one email, cache off: every call is a real call ---
+  model                             tokens in  tokens out   dollars
+  openrouter/openai/gpt-4.1-nano        1,335         251   0.00023
+  openrouter/openai/gpt-4.1-mini        3,155         403   0.00191
+  total                                                     0.00214
+  Session 9&#39;s spent() for this run : 0.00214</code></pre>
+<p>One email cost about a fifth of a cent. The price table and Session
+9’s <code>spent()</code> agree, so the prices in the table are right for
+this run.</p>
+<p>The second run has the cache on, so every call is a cache hit:</p>
+<pre><code>--- the same email, cache on: every call is a cache hit ---
+  model                             tokens in  tokens out   dollars
+  (no entries)
+  total                                                     0.00000
+  Session 9&#39;s spent() for this run : 0.00360
+
+--- the last call of the cached run, in the history ---
   usage : {}
   cost  : 0.0001364</code></pre>
-<p>The <code>cost</code> field keeps the price of the first, real call.
-Session 9’s <code>spent()</code> added up that field. So it reported the
-cost of a run with an empty cache, even when the run made no call at
-all.</p>
+<h3 id="a-cache-hit-has-no-usage">A cache hit has no usage</h3>
+<p>On a cache hit, <code>get_lm_usage()</code> returns an empty
+dictionary. DSPy adds no usage for a call that it did not make.</p>
+<p>The call history differs. Its <code>cost</code> field keeps the price
+of the first, real call. Session 9’s <code>spent()</code> added up that
+field. So it reports $0.00360 for a run that made no call at all. That
+figure is the cost of the stored run from Session 9, which took three
+attempts.</p>
 <p>Both figures are useful, and they answer different questions:</p>
 <table>
 <colgroup>
@@ -863,6 +885,37 @@ all.</p>
 </table>
 <p>In production the first question matters. A program that answers the
 same email twice pays once.</p>
+<h3 id="the-test-result">The test result</h3>
+<p>The script then runs the six test emails with the cache off:</p>
+<pre><code>--- the six test emails, cache off ---
+   nano in  nano out  mini in  mini out   dollars | email
+     2,161       479    5,706       763   0.00391 | URGENT: the export button crashes th
+     1,944       455    5,578       806   0.00390 | My card was declined but you still m
+     1,261       260    2,631       281   0.00173 | I was charged twice for my March inv
+     1,519       303    3,179       386   0.00216 | Minor thing: the settings page missp
+     1,234       240    3,179       304   0.00198 | Could you add a CSV export option so
+     1,246       246    3,135       333   0.00201 | Just wanted to say the new dashboard
+mean for one email : $0.00261     for 1,000 emails : $2.61
+share of the larger model (judge and hints) : 89%</code></pre>
+<p>The cost of one email ranges from $0.0017 to $0.0039. The two most
+expensive emails used about twice the tokens of the others. The count
+does not say why. §4 fills that gap.</p>
+<p>The larger model takes 89% of the cost. The task model writes every
+label and every reply, and it takes 11%. Session 9 said that a reward
+function costs money on every email. This is the amount: the judge and
+the hint writer cost eight times as much as the rest of the program.</p>
+<h3 id="the-provider-can-report-the-cost">The provider can report the
+cost</h3>
+<p>Our calls go through OpenRouter. With OpenRouter, each entry of the
+usage also has a <code>cost</code> field:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>{<span class="st">&quot;openrouter/openai/gpt-4.1-nano&quot;</span>: {<span class="st">&quot;prompt_tokens&quot;</span>: <span class="dv">2161</span>, <span class="st">&quot;completion_tokens&quot;</span>: <span class="dv">479</span>,</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>                                    <span class="st">&quot;total_tokens&quot;</span>: <span class="dv">2640</span>, <span class="st">&quot;cost&quot;</span>: <span class="fl">0.0004077</span>, ...},</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a> <span class="st">&quot;openrouter/openai/gpt-4.1-mini&quot;</span>: {<span class="st">&quot;prompt_tokens&quot;</span>: <span class="dv">5706</span>, <span class="st">&quot;completion_tokens&quot;</span>: <span class="dv">763</span>,</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>                                    <span class="st">&quot;total_tokens&quot;</span>: <span class="dv">6469</span>, <span class="st">&quot;cost&quot;</span>: <span class="fl">0.0035032</span>, ...}}</span></code></pre></div>
+<p>That is the usage of the first test email. The two costs add up to
+$0.00391, the figure that the price table gave. Read the
+<code>cost</code> field when your provider sends it. Keep a price table
+for a provider that sends only tokens.</p>
 <h3 id="what-it-shows-1">What it shows</h3>
 <ul>
 <li><strong>One setting counts every call.</strong> That includes the
@@ -870,8 +923,9 @@ judge inside the reward function and the hidden hint writer.</li>
 <li><strong>Usage is split by model.</strong> The larger model does the
 judging and the hint writing. Session 9 said that it makes about five of
 the calls for each email, at four times the price for each token.</li>
-<li><strong>A count needs a price.</strong> DSPy 3.3.0 gives tokens. You
-supply the price table.</li>
+<li><strong>A count needs a price.</strong> DSPy adds up tokens. The
+dollars come from a price table or from the provider’s own
+<code>cost</code> field.</li>
 </ul>
 <p>We delete <code>spent()</code>. That is the first of the three
 workarounds.</p>
@@ -932,40 +986,40 @@ when a step starts and when it ends. DSPy sends these events:</p>
 </table>
 <h3 id="the-code-2">The code</h3>
 <p>Two lines register a callback for every program in the process:</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>tracker <span class="op">=</span> InboxCallback()</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>dspy.configure(lm<span class="op">=</span>TASK_LM, callbacks<span class="op">=</span>[tracker])</span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>tracker <span class="op">=</span> InboxCallback()</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>dspy.configure(lm<span class="op">=</span>TASK_LM, callbacks<span class="op">=</span>[tracker])</span></code></pre></div>
 <p><code>InboxCallback</code> is in <code>code/common.py</code>. It
 builds one record for each email. Here is the part that names a step.
 DSPy passes the module that is about to run, and the callback reads its
 signature:</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>STEP_NAMES <span class="op">=</span> {<span class="st">&quot;TriageEmail&quot;</span>: <span class="st">&quot;triage&quot;</span>, <span class="st">&quot;ExtractTicket&quot;</span>: <span class="st">&quot;extract&quot;</span>,</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>              <span class="st">&quot;AssessReply&quot;</span>: <span class="st">&quot;judge&quot;</span>, <span class="st">&quot;OfferFeedback&quot;</span>: <span class="st">&quot;hint&quot;</span>}</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> on_module_start(<span class="va">self</span>, call_id, instance, inputs):</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    record <span class="op">=</span> <span class="va">self</span>._record_for(call_id, inputs)</span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    signature <span class="op">=</span> <span class="bu">getattr</span>(instance, <span class="st">&quot;signature&quot;</span>, <span class="va">None</span>)</span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    name <span class="op">=</span> STEP_NAMES.get(<span class="bu">getattr</span>(signature, <span class="st">&quot;__name__&quot;</span>, <span class="st">&quot;&quot;</span>))</span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="bu">isinstance</span>(instance, dspy.ChainOfThought):</span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>        name <span class="op">=</span> <span class="st">&quot;draft&quot;</span></span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> name <span class="kw">is</span> <span class="va">None</span>:</span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span>
-<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    step <span class="op">=</span> {<span class="st">&quot;step&quot;</span>: name}</span>
-<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> name <span class="op">==</span> <span class="st">&quot;hint&quot;</span>:               <span class="co"># the hint writer receives the reward as text</span></span>
-<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>        step[<span class="st">&quot;reward&quot;</span>] <span class="op">=</span> <span class="bu">float</span>(inputs[<span class="st">&quot;kwargs&quot;</span>][<span class="st">&quot;reward_value&quot;</span>])</span>
-<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>._open(call_id, record, step)</span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>STEP_NAMES <span class="op">=</span> {<span class="st">&quot;TriageEmail&quot;</span>: <span class="st">&quot;triage&quot;</span>, <span class="st">&quot;ExtractTicket&quot;</span>: <span class="st">&quot;extract&quot;</span>,</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>              <span class="st">&quot;AssessReply&quot;</span>: <span class="st">&quot;judge&quot;</span>, <span class="st">&quot;OfferFeedback&quot;</span>: <span class="st">&quot;hint&quot;</span>}</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> on_module_start(<span class="va">self</span>, call_id, instance, inputs):</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    record <span class="op">=</span> <span class="va">self</span>._record_for(call_id, inputs)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    signature <span class="op">=</span> <span class="bu">getattr</span>(instance, <span class="st">&quot;signature&quot;</span>, <span class="va">None</span>)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    name <span class="op">=</span> STEP_NAMES.get(<span class="bu">getattr</span>(signature, <span class="st">&quot;__name__&quot;</span>, <span class="st">&quot;&quot;</span>))</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="bu">isinstance</span>(instance, dspy.ChainOfThought):</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>        name <span class="op">=</span> <span class="st">&quot;draft&quot;</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> name <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    step <span class="op">=</span> {<span class="st">&quot;step&quot;</span>: name}</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> name <span class="op">==</span> <span class="st">&quot;hint&quot;</span>:               <span class="co"># the hint writer receives the reward as text</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>        step[<span class="st">&quot;reward&quot;</span>] <span class="op">=</span> <span class="bu">float</span>(inputs[<span class="st">&quot;kwargs&quot;</span>][<span class="st">&quot;reward_value&quot;</span>])</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>    <span class="va">self</span>._open(call_id, record, step)</span></code></pre></div>
 <p><code>OfferFeedback</code> is the signature of the hint writer.
 Session 9 found the hint writer by a phrase in its prompt. A signature
 is a class that we can import, so this check does not depend on the
 wording of a prompt.</p>
 <p>When the step ends, DSPy passes its output:</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> on_module_end(<span class="va">self</span>, call_id, outputs, exception):</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    ...</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> step[<span class="st">&quot;step&quot;</span>] <span class="op">==</span> <span class="st">&quot;draft&quot;</span>:</span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>        step.update(reply<span class="op">=</span>outputs.reply)</span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> step[<span class="st">&quot;step&quot;</span>] <span class="op">==</span> <span class="st">&quot;judge&quot;</span>:</span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>        step.update(verdict<span class="op">=</span>outputs.verdict)</span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> step[<span class="st">&quot;step&quot;</span>] <span class="op">==</span> <span class="st">&quot;hint&quot;</span>:</span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>        step.update(hint<span class="op">=</span><span class="st">&quot; &quot;</span>.join(outputs.advice.values()))</span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> on_module_end(<span class="va">self</span>, call_id, outputs, exception):</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> step[<span class="st">&quot;step&quot;</span>] <span class="op">==</span> <span class="st">&quot;draft&quot;</span>:</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>        step.update(reply<span class="op">=</span>outputs.reply)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> step[<span class="st">&quot;step&quot;</span>] <span class="op">==</span> <span class="st">&quot;judge&quot;</span>:</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>        step.update(verdict<span class="op">=</span>outputs.verdict)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> step[<span class="st">&quot;step&quot;</span>] <span class="op">==</span> <span class="st">&quot;hint&quot;</span>:</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>        step.update(hint<span class="op">=</span><span class="st">&quot; &quot;</span>.join(outputs.advice.values()))</span></code></pre></div>
 <p>Every event has a <code>call_id</code>. The callback uses it to match
 an end with its start, and to find the email that a step belongs to.</p>
 <h3 id="the-output-2">The output</h3>
@@ -1018,7 +1072,7 @@ email : I was charged twice for my March invoice. Please refund the duplicate.
   openrouter/openai/gpt-4.1-mini   6</code></pre>
 <p>This is Session 9’s output for the same email, with no recorder and
 no search through the history.</p>
-<h3 id="the-test-result">The test result</h3>
+<h3 id="the-test-result-1">The test result</h3>
 <p>Session 9 §6 measured what one email costs in calls. It used the
 recorder and the history search. Here is the same measurement from the
 callback’s records: the <code>Refine</code> program with larger-model
@@ -1133,22 +1187,22 @@ the passages are lost.</p>
 Session 8 gave tools to an agent. Here no agent is involved. We call the
 tool from <code>forward</code> ourselves, and DSPy sends an event each
 time.</p>
-<div class="sourceCode" id="cb19"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ObservedInbox(GroundedInbox):</span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, k: <span class="bu">int</span> <span class="op">=</span> <span class="dv">3</span>):</span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>(k)</span>
-<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>        passages <span class="op">=</span> <span class="va">self</span>.search</span>
-<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">def</span> search_help_center(query: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">list</span>[<span class="bu">str</span>]:</span>
-<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>            <span class="co">&quot;&quot;&quot;Find the help center passages most like the query.&quot;&quot;&quot;</span></span>
-<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> passages(query).passages</span>
-<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.search <span class="op">=</span> dspy.Tool(search_help_center)</span>
-<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, email):</span>
-<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>        ...</span>
-<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>        context <span class="op">=</span> <span class="va">self</span>.search(query<span class="op">=</span>email)        <span class="co"># the only changed line</span></span>
-<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>        ...</span></code></pre></div>
+<div class="sourceCode" id="cb22"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ObservedInbox(GroundedInbox):</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, k: <span class="bu">int</span> <span class="op">=</span> <span class="dv">3</span>):</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>(k)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>        passages <span class="op">=</span> <span class="va">self</span>.search</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">def</span> search_help_center(query: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">list</span>[<span class="bu">str</span>]:</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>            <span class="co">&quot;&quot;&quot;Find the help center passages most like the query.&quot;&quot;&quot;</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> passages(query).passages</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.search <span class="op">=</span> dspy.Tool(search_help_center)</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, email):</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>        ...</span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>        context <span class="op">=</span> <span class="va">self</span>.search(query<span class="op">=</span>email)        <span class="co"># the only changed line</span></span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>        ...</span></code></pre></div>
 <p>The callback already has the two handlers for a tool. They store the
 name of the tool, its inputs, and its outputs:</p>
 <pre><code>--- repair 2: wrap the retriever in dspy.Tool ---
@@ -1208,62 +1262,97 @@ shows which step called which.</p>
 <p><strong>MLflow</strong> is an open-source tool that stores traces and
 shows them in a web page. It runs on your own machine and needs no
 account.</p>
-<p><strong>This section is not tested.</strong> MLflow was not installed
-when this deck was written. The code follows the MLflow and DSPy
-documents.</p>
+<p>The numbers in this section come from MLflow 3.18.0.</p>
 <h3 id="the-code-3">The code</h3>
-<div class="sourceCode" id="cb23"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> mlflow</span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>mlflow.set_tracking_uri(<span class="st">&quot;sqlite:///mlflow.db&quot;</span>)     <span class="co"># keep the traces in one local file</span></span>
-<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>mlflow.set_experiment(<span class="st">&quot;session-10&quot;</span>)</span>
-<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>dspy.configure(lm<span class="op">=</span>TASK_LM)</span>
-<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>mlflow.dspy.autolog()                              <span class="co"># the line that matters</span></span>
-<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>inbox <span class="op">=</span> refine_inbox(inbox<span class="op">=</span>ObservedInbox())</span>
-<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> dspy.context(lm<span class="op">=</span>HINT_LM):</span>
-<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>    pred <span class="op">=</span> inbox(email<span class="op">=</span>EMAIL)</span></code></pre></div>
+<div class="sourceCode" id="cb26"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> mlflow</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>mlflow.set_tracking_uri(<span class="st">&quot;sqlite:///mlflow.db&quot;</span>)     <span class="co"># keep the traces in one local file</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>mlflow.set_experiment(<span class="st">&quot;session-10&quot;</span>)</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>dspy.configure(lm<span class="op">=</span>TASK_LM)</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>mlflow.dspy.autolog()                              <span class="co"># the line that matters</span></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>inbox <span class="op">=</span> refine_inbox(inbox<span class="op">=</span>ObservedInbox())</span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> dspy.context(lm<span class="op">=</span>HINT_LM):</span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>    pred <span class="op">=</span> inbox(email<span class="op">=</span>EMAIL)</span></code></pre></div>
 <p><code>mlflow.dspy.autolog()</code> registers a callback of MLflow’s
 own. It receives the same events as our <code>InboxCallback</code>, and
 it writes a span for each one. It also turns on
 <code>track_usage</code>.</p>
 <p>To see the traces in a browser:</p>
-<div class="sourceCode" id="cb24"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="ex">mlflow</span> ui <span class="at">--backend-store-uri</span> sqlite:///mlflow.db</span></code></pre></div>
+<div class="sourceCode" id="cb27"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="ex">mlflow</span> ui <span class="at">--backend-store-uri</span> sqlite:///mlflow.db</span></code></pre></div>
+<p>The script reads the trace back with
+<code>mlflow.get_trace(trace_id, flush=True)</code>. MLflow writes a
+trace in the background. Without <code>flush=True</code>, the script
+asks for the trace before the write has finished and receives
+nothing.</p>
 <h3 id="the-output-3">The output</h3>
-<p><code>code/trace.py</code> reads the trace back and prints it as a
-tree: one line for each span, with its type, its time, and its
-tokens.</p>
-<blockquote>
-<p><strong>Output pending.</strong> Run <code>code/run-live.sh</code>.
-Then paste <code>code/state/trace-output.txt</code> here, and add a
-screenshot of the trace page.</p>
-</blockquote>
-<h3 id="what-to-look-for">What to look for</h3>
-<p>Check each of these in the tree. We expect them from §4 and §5, and
-the output will confirm or correct them:</p>
+<p><code>code/trace.py</code> prints the trace as a tree: one line for
+each span, with its time. A module’s line shows its output fields. A
+model call’s line shows the model.</p>
+<pre><code>--- the trace of one email, as a tree ---
+ObservedInbox.forward             12813 ms    4,554 tokens
+  Predict.forward                  1325 ms  -&gt; category, urgency
+    LM.__call__                    1322 ms  gpt-4.1-nano
+  Tool.search_help_center           825 ms
+  Refine.forward                  10558 ms
+    ChainOfThought.forward         1240 ms  -&gt; reasoning, reply
+      Predict.forward              1236 ms  -&gt; reasoning, reply
+        LM.__call__                1231 ms  gpt-4.1-nano
+    Predict.forward                4154 ms  -&gt; discussion, advice
+      LM.__call__                  4141 ms  gpt-4.1-mini
+    ChainOfThought.forward         2546 ms  -&gt; reasoning, reply
+      Predict.forward              2543 ms  -&gt; reasoning, reply
+        LM.__call__                2533 ms  gpt-4.1-nano
+    Predict.forward                1618 ms  -&gt; verdict
+      LM.__call__                  1610 ms  gpt-4.1-mini
+    Predict.forward                 979 ms  -&gt; verdict
+      LM.__call__                   971 ms  gpt-4.1-mini</code></pre>
+<p>This run is new, so its replies are new samples. The email took two
+attempts here. The stored run of §4 took three.</p>
+<h3 id="how-to-read-the-tree">How to read the tree</h3>
 <ul>
-<li><strong>The loop is a subtree.</strong> Under <code>Refine</code>
-there is one <code>draft</code> span for each attempt, with the hint
-writer between them.</li>
-<li><strong>The judge is in the tree.</strong> Its spans sit under
-<code>Refine</code>, because the reward function runs inside the loop.
-The reward function itself has no span.</li>
-<li><strong>The search is in the tree.</strong> The
-<code>dspy.Tool</code> wrapper of §5 gives it a span. With the plain
-<code>GroundedInbox</code>, the tree has no search.</li>
-<li><strong>Each span has a time.</strong> A real run shows where the
-seconds go.</li>
+<li><strong>The loop is a subtree.</strong> Under
+<code>Refine.forward</code> there are two
+<code>ChainOfThought.forward</code> spans, one for each attempt. The
+hint writer is between them. It is the span that writes
+<code>discussion</code> and <code>advice</code>.</li>
+<li><strong>The judge is in the tree.</strong> Its two spans write
+<code>verdict</code>. They sit under <code>Refine</code>, because the
+reward function runs inside the loop. The reward function itself has no
+span, as §4 predicted.</li>
+<li><strong>Attempt 1 has no judge span.</strong> The rule returned 0.0
+first. This is the pattern of §4.</li>
+<li><strong>The search is in the tree.</strong>
+<code>Tool.search_help_center</code> took 825 ms. The wrapper of §5
+gives it a span. A plain retriever has none.</li>
+<li><strong>The time has a shape.</strong> The run took 12.8 seconds.
+The loop took 10.6 of them, and the hint writer alone took 4.2. That one
+call is a third of the customer’s wait.</li>
 </ul>
+<p>MLflow names every predictor <code>Predict.forward</code>. To tell
+<code>triage</code> from the judge, read the output fields, or open the
+span in the web page and read its inputs. Our callback of §4 gave each
+step its own name.</p>
 <h3 id="the-gap-tokens-with-no-cost">The gap: tokens with no cost</h3>
-<p>The MLflow issue tracker has an open report on this, issue #27961.
-For a DSPy program, MLflow puts the token count on the span of a module
-and the model name on the span of a model call. It computes a cost only
-from a span that has both. So a DSPy trace shows tokens and no cost.</p>
-<p><code>trace.py</code> prints the number of spans that have a cost. If
-the number is 0, use the price table of §3.</p>
-<p>The report also says that a cache hit is hard to tell from a real
-call inside a callback. §3 showed the same difficulty in the
-history.</p>
+<pre><code>--- what the trace holds ---
+spans                 : 29, of which 12 are adapter steps, not shown
+spans with tokens     : 1
+spans with a cost     : 0
+tokens for the trace  : {&#39;input_tokens&#39;: 3940, &#39;output_tokens&#39;: 614, &#39;total_tokens&#39;: 4554}
+DSPy&#39;s own count      : {&#39;gpt-4.1-nano&#39;: 1594, &#39;gpt-4.1-mini&#39;: 2960}</code></pre>
+<p>The trace has 29 spans. One of them has a token count: the root. None
+has a cost.</p>
+<p>The token count is correct. It is the total of DSPy’s own count for
+the two models: 1,594 and 2,960 make 4,554. MLflow reads it from
+<code>get_lm_usage()</code>, the call of §3.</p>
+<p>The cost is missing for this reason. MLflow computes a cost from a
+span that has both a model name and a token count. The root span has the
+tokens and no model. Each <code>LM.__call__</code> span has the model
+and no tokens. The MLflow issue tracker has an open report on this,
+issue #27961.</p>
+<p>So the trace shows where the time goes, and it does not show where
+the money goes. For the money, use §3.</p>
 <h3 id="traces-during-optimization">Traces during optimization</h3>
 <p><code>autolog</code> does not trace an optimizer by default, because
 one <code>compile</code> makes hundreds of calls. To trace it, pass
@@ -1324,24 +1413,24 @@ of item come out of the stream:</p>
 <p>A <code>StreamListener</code> names the output field to follow. The
 field must be a <code>str</code>.</p>
 <h3 id="the-code-4">The code</h3>
-<div class="sourceCode" id="cb25"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> dspy.streaming <span class="im">import</span> StatusMessageProvider, StreamListener</span>
-<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> InboxStatus(StatusMessageProvider):</span>
-<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> tool_start_status_message(<span class="va">self</span>, instance, inputs):</span>
-<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">&quot;Searching the help center ...&quot;</span></span>
-<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> tool_end_status_message(<span class="va">self</span>, outputs):</span>
-<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="ss">f&quot;Found </span><span class="sc">{</span><span class="bu">len</span>(outputs)<span class="sc">}</span><span class="ss"> passages. Writing the reply ...&quot;</span></span>
-<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>stream <span class="op">=</span> dspy.streamify(</span>
-<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>    ObservedInbox(),</span>
-<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>    stream_listeners<span class="op">=</span>[StreamListener(signature_field_name<span class="op">=</span><span class="st">&quot;reply&quot;</span>)],</span>
-<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a>    status_message_provider<span class="op">=</span>InboxStatus(),</span>
-<span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a>    async_streaming<span class="op">=</span><span class="va">False</span>,</span>
-<span id="cb25-15"><a href="#cb25-15" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb25-16"><a href="#cb25-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-17"><a href="#cb25-17" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> item <span class="kw">in</span> stream(email<span class="op">=</span>EMAIL):</span>
-<span id="cb25-18"><a href="#cb25-18" aria-hidden="true" tabindex="-1"></a>    ...</span></code></pre></div>
+<div class="sourceCode" id="cb30"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> dspy.streaming <span class="im">import</span> StatusMessageProvider, StreamListener</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> InboxStatus(StatusMessageProvider):</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> tool_start_status_message(<span class="va">self</span>, instance, inputs):</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">&quot;Searching the help center ...&quot;</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> tool_end_status_message(<span class="va">self</span>, outputs):</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="ss">f&quot;Found </span><span class="sc">{</span><span class="bu">len</span>(outputs)<span class="sc">}</span><span class="ss"> passages. Writing the reply ...&quot;</span></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>stream <span class="op">=</span> dspy.streamify(</span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>    ObservedInbox(),</span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>    stream_listeners<span class="op">=</span>[StreamListener(signature_field_name<span class="op">=</span><span class="st">&quot;reply&quot;</span>)],</span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>    status_message_provider<span class="op">=</span>InboxStatus(),</span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a>    async_streaming<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb30-16"><a href="#cb30-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-17"><a href="#cb30-17" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> item <span class="kw">in</span> stream(email<span class="op">=</span>EMAIL):</span>
+<span id="cb30-18"><a href="#cb30-18" aria-hidden="true" tabindex="-1"></a>    ...</span></code></pre></div>
 <p>The status messages come from the tool events of §5. We made the
 search a <code>dspy.Tool</code> so that a callback could see it. A
 status line for the customer is a second use of the same wrapper.</p>
@@ -1349,42 +1438,71 @@ status line for the customer is a second use of the same wrapper.</p>
 loop. The default is an async stream, which a web server uses.</p>
 <h3 id="the-output-4">The output</h3>
 <p><code>code/stream.py</code> runs the observed inbox with the cache
-off. It prints each item with the time since the start.</p>
-<blockquote>
-<p><strong>Output pending.</strong> Run <code>code/run-live.sh</code>.
-Then paste the first block of <code>code/state/stream-output.txt</code>
-here.</p>
-</blockquote>
-<p>Two things to check in the output:</p>
+off. It prints each item with the time since the start:</p>
+<pre><code>--- the observed inbox, cache off ---
+   4.76s  status  Searching the help center ...
+   4.88s  status  Found 3 passages. Writing the reply ...
+   5.82s  piece   &#39;Thank you for bringing&#39;
+   5.93s  piece   &#39; this to our attention. Please&#39;
+   5.93s  piece   &#39; email support@&#39;
+   5.93s  piece   &#39;planbook.example with the details&#39;
+   5.93s  piece   &#39; of the duplicate charge, including the&#39;
+   5.93s  piece   &#39; charge&#39;
+         ...     2 more pieces
+   6.41s  final   Prediction
+pieces of the reply : 8
+first piece after   : 5.82s
+the pieces, joined  : Thank you for bringing this to our attention. Please email
+                      support@planbook.example with the details of the duplicate
+                      charge, including the charge dates and amounts, so we can
+                      investigate and respond promptly.
+the final reply     : [PRIORITY] Thank you for bringing this to our attention.
+                      Please email support@planbook.example with the details of the
+                      duplicate charge, including the charge dates and amounts, so
+                      we can investigate and respond promptly.</code></pre>
+<p>The first 4.76 seconds are the start of the process and the
+<code>triage</code> call. Then the output shows four things:</p>
 <ul>
-<li><strong>The time of the first piece.</strong> The customer starts to
-read then, not when the reply is complete.</li>
+<li><strong>The status lines come first.</strong> The customer learns
+that the program is at work before the model writes a word.</li>
+<li><strong>A piece is several tokens.</strong> The reply arrived in 8
+pieces. The listener holds tokens back until it knows that they belong
+to the <code>reply</code> field.</li>
+<li><strong>The gain is small for a short reply.</strong> The first
+piece arrived at 5.82 seconds and the whole reply at 6.41. The customer
+starts to read 0.6 seconds sooner. A long reply gains more.</li>
 <li><strong>The pieces do not have <code>[PRIORITY]</code>.</strong> The
 listener follows the <code>reply</code> field of <code>draft</code>.
 Plain Python adds the prefix after <code>draft</code> ends. So the
 stream and the final reply differ.</li>
 </ul>
+<p>This run has no loop, and the reply is a redirect. Nothing checked
+it.</p>
 <h3 id="a-cache-hit-has-no-pieces">A cache hit has no pieces</h3>
-<p>The script runs the same program again with the cache on. This part
-is tested. Here is a sketch of the stream, without the times:</p>
-<pre class="text"><code>status  Searching the help center ...
-status  Found 3 passages. Writing the reply ...
-final   Prediction
+<p>The script runs the same program again with the cache on:</p>
+<pre><code>--- the same program, cache on, second run ---
+   0.01s  status  Searching the help center ...
+   0.12s  status  Found 3 passages. Writing the reply ...
+   0.13s  final   Prediction
 pieces of the reply : 0</code></pre>
 <p>A cached call has no model to write the reply piece by piece. The
 stream sends the status lines and then the whole prediction. Code that
 reads a stream must handle a stream with no pieces.</p>
 <h3 id="a-retry-loop-has-no-pieces">A retry loop has no pieces</h3>
 <p>The script then runs the <code>Refine</code> program with the cache
-off.</p>
-<blockquote>
-<p><strong>Output pending.</strong> Paste the third block of
-<code>code/state/stream-output.txt</code> here.</p>
-</blockquote>
-<p>In the test against the stand-in model, the stream of the
-<code>Refine</code> program had status lines, no pieces, and then the
-final prediction. The cause is in DSPy’s code, so we expect the same
-from a real model:</p>
+off:</p>
+<pre><code>--- the Refine program, cache off ---
+   3.72s  status  Searching the help center ...
+   3.83s  status  Found 3 passages. Writing the reply ...
+  11.91s  final   Prediction
+pieces of the reply : 0
+the final reply     : [PRIORITY] Thank you for reaching out. Your duplicate charge
+                      for March has been flagged, and our support team is working to
+                      process your refund promptly. You should receive an update
+                      within the next two business days. We appreciate your
+                      patience.</code></pre>
+<p>The stream has two status lines, then eight seconds of nothing, then
+the whole reply. No piece arrived. The cause is in DSPy’s code:</p>
 <ul>
 <li><code>streamify</code> ties a listener to one predictor object. Here
 that object is <code>draft</code>.</li>
@@ -1392,11 +1510,12 @@ that object is <code>draft</code>.</li>
 attempt.</li>
 <li>The copies write the replies. No listener follows a copy.</li>
 </ul>
-<p>This is a limit of the tools. It is also the correct behaviour. Look
-at the charged-twice email in §4. Attempt 1 told the customer to email
-support. The loop scored it 0.0 and threw it away. With a stream, the
-customer reads that reply before the loop can judge it. A program cannot
-take back a piece that it has sent.</p>
+<p>This is a limit of the tools. It is also the correct behaviour.
+Compare the two replies above. The stream with no loop showed the
+customer a redirect. The loop sent a reply with no redirect, and it took
+eight seconds to do so. With both a stream and a loop, the customer
+reads the redirect before the loop can judge it. A program cannot take
+back a piece that it has sent.</p>
 <p>So choose one for each step:</p>
 <table>
 <colgroup>
@@ -1517,6 +1636,9 @@ recorder and no search through the history.</li>
 <li><strong>DSPy reports only the steps that it runs.</strong> Plain
 Python is invisible until you wrap it. A <code>dspy.Tool</code> made the
 search a step, and it did not change the program.</li>
+<li><strong>A trace shows the time, and usage shows the money.</strong>
+The hint writer took a third of a 12.8-second run. The larger model took
+89% of the cost. MLflow shows the first and not the second.</li>
 <li><strong>A loop stops the stream.</strong> <code>Refine</code> copies
 the step that it wraps, so no piece reaches the listener. A program
 cannot take back a piece that it has sent.</li>
@@ -1544,9 +1666,10 @@ hints are the same as before.</li>
 <li>Add a cap to <code>InboxCallback</code>. Count the model calls for
 each email, and print a warning when one email makes more than ten. Run
 the six test emails and report which emails pass the cap.</li>
-<li>Run <code>code/trace.py</code> and open the trace page. Find the
-slowest span of the charged-twice email. Say which model made the
-call.</li>
+<li>Run <code>code/trace.py</code> and open the trace page with
+<code>mlflow ui</code>. Open the hint writer’s span and read its inputs.
+Then change <code>ObservedInbox</code> to <code>GroundedInbox</code> in
+the script, run it again, and say which span is missing.</li>
 </ol>
 </body>
 </html>

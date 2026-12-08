@@ -1,0 +1,33 @@
+--- the price table: dollars for one million tokens ---
+  gpt-4.1-nano   in 0.10   out 0.40
+  gpt-4.1-mini   in 0.40   out 1.60
+
+--- one email, cache off: every call is a real call ---
+  model                             tokens in  tokens out   dollars
+  openrouter/openai/gpt-4.1-nano        1,335         251   0.00023
+  openrouter/openai/gpt-4.1-mini        3,155         403   0.00191
+  total                                                     0.00214
+  Session 9's spent() for this run : 0.00214
+
+--- the same email, cache on: every call is a cache hit ---
+  model                             tokens in  tokens out   dollars
+  (no entries)
+  total                                                     0.00000
+  Session 9's spent() for this run : 0.00360
+
+--- the last call of the cached run, in the history ---
+  usage : {}
+  cost  : 0.0001364
+
+--- the six test emails, cache off ---
+   nano in  nano out  mini in  mini out   dollars | email
+     2,161       479    5,706       763   0.00391 | URGENT: the export button crashes th
+     1,944       455    5,578       806   0.00390 | My card was declined but you still m
+     1,261       260    2,631       281   0.00173 | I was charged twice for my March inv
+     1,519       303    3,179       386   0.00216 | Minor thing: the settings page missp
+     1,234       240    3,179       304   0.00198 | Could you add a CSV export option so
+     1,246       246    3,135       333   0.00201 | Just wanted to say the new dashboard
+mean for one email : $0.00261     for 1,000 emails : $2.61
+share of the larger model (judge and hints) : 89%
+
+saved the usage of 6 emails to state/usage.json

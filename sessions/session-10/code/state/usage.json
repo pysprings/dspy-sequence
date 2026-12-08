@@ -1,0 +1,398 @@
+[
+  {
+    "email": "URGENT: the export button crashes the app for our whole team, we ship today!",
+    "usage": {
+      "openrouter/openai/gpt-4.1-nano": {
+        "completion_tokens": 479,
+        "prompt_tokens": 2161,
+        "total_tokens": 2640,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0,
+          "video_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "text_tokens": null,
+          "image_tokens": null,
+          "video_tokens": 0,
+          "cache_creation_tokens": 0
+        },
+        "cost": 0.00040770000000000004,
+        "is_byok": 0,
+        "cost_details": {
+          "upstream_inference_cost": 0.00040770000000000004,
+          "upstream_inference_prompt_cost": 0.0002161,
+          "upstream_inference_completions_cost": 0.0001916
+        }
+      },
+      "openrouter/openai/gpt-4.1-mini": {
+        "completion_tokens": 763,
+        "prompt_tokens": 5706,
+        "total_tokens": 6469,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0,
+          "video_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "text_tokens": null,
+          "image_tokens": null,
+          "video_tokens": 0,
+          "cache_creation_tokens": 0
+        },
+        "cost": 0.0035031999999999997,
+        "is_byok": 0,
+        "cost_details": {
+          "upstream_inference_cost": 0.0035031999999999997,
+          "upstream_inference_prompt_cost": 0.0022824,
+          "upstream_inference_completions_cost": 0.0012208000000000002
+        }
+      }
+    },
+    "dollars": 0.0039109
+  },
+  {
+    "email": "My card was declined but you still marked the invoice unpaid twice?",
+    "usage": {
+      "openrouter/openai/gpt-4.1-nano": {
+        "completion_tokens": 455,
+        "prompt_tokens": 1944,
+        "total_tokens": 2399,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0,
+          "video_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "text_tokens": null,
+          "image_tokens": null,
+          "video_tokens": 0,
+          "cache_creation_tokens": 0
+        },
+        "cost": 0.00037640000000000004,
+        "is_byok": 0,
+        "cost_details": {
+          "upstream_inference_cost": 0.00037640000000000004,
+          "upstream_inference_prompt_cost": 0.0001944,
+          "upstream_inference_completions_cost": 0.00018200000000000003
+        }
+      },
+      "openrouter/openai/gpt-4.1-mini": {
+        "completion_tokens": 806,
+        "prompt_tokens": 5578,
+        "total_tokens": 6384,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0,
+          "video_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "text_tokens": null,
+          "image_tokens": null,
+          "video_tokens": 0,
+          "cache_creation_tokens": 0
+        },
+        "cost": 0.0035208,
+        "is_byok": 0,
+        "cost_details": {
+          "upstream_inference_cost": 0.0035208,
+          "upstream_inference_prompt_cost": 0.0022312,
+          "upstream_inference_completions_cost": 0.0012896000000000001
+        }
+      }
+    },
+    "dollars": 0.003897200000000001
+  },
+  {
+    "email": "I was charged twice for my March invoice. Please refund the duplicate.",
+    "usage": {
+      "openrouter/openai/gpt-4.1-nano": {
+        "completion_tokens": 260,
+        "prompt_tokens": 1261,
+        "total_tokens": 1521,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0,
+          "video_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "text_tokens": null,
+          "image_tokens": null,
+          "video_tokens": 0,
+          "cache_creation_tokens": 0
+        },
+        "cost": 0.00023009999999999998,
+        "is_byok": 0,
+        "cost_details": {
+          "upstream_inference_cost": 0.00023009999999999998,
+          "upstream_inference_prompt_cost": 0.0001261,
+          "upstream_inference_completions_cost": 0.000104
+        }
+      },
+      "openrouter/openai/gpt-4.1-mini": {
+        "completion_tokens": 281,
+        "prompt_tokens": 2631,
+        "total_tokens": 2912,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0,
+          "video_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "text_tokens": null,
+          "image_tokens": null,
+          "video_tokens": 0,
+          "cache_creation_tokens": 0
+        },
+        "cost": 0.001502,
+        "is_byok": 0,
+        "cost_details": {
+          "upstream_inference_cost": 0.001502,
+          "upstream_inference_prompt_cost": 0.0010524,
+          "upstream_inference_completions_cost": 0.00044960000000000003
+        }
+      }
+    },
+    "dollars": 0.0017321
+  },
+  {
+    "email": "Minor thing: the settings page misspells 'preferences' in the sidebar.",
+    "usage": {
+      "openrouter/openai/gpt-4.1-nano": {
+        "completion_tokens": 303,
+        "prompt_tokens": 1519,
+        "total_tokens": 1822,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0,
+          "video_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "text_tokens": null,
+          "image_tokens": null,
+          "video_tokens": 0,
+          "cache_creation_tokens": 0
+        },
+        "cost": 0.00027309999999999997,
+        "is_byok": 0,
+        "cost_details": {
+          "upstream_inference_cost": 0.00027309999999999997,
+          "upstream_inference_prompt_cost": 0.0001519,
+          "upstream_inference_completions_cost": 0.0001212
+        }
+      },
+      "openrouter/openai/gpt-4.1-mini": {
+        "completion_tokens": 386,
+        "prompt_tokens": 3179,
+        "total_tokens": 3565,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0,
+          "video_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "text_tokens": null,
+          "image_tokens": null,
+          "video_tokens": 0,
+          "cache_creation_tokens": 0
+        },
+        "cost": 0.0018892000000000002,
+        "is_byok": 0,
+        "cost_details": {
+          "upstream_inference_cost": 0.0018892000000000002,
+          "upstream_inference_prompt_cost": 0.0012716,
+          "upstream_inference_completions_cost": 0.0006175999999999999
+        }
+      }
+    },
+    "dollars": 0.0021623000000000002
+  },
+  {
+    "email": "Could you add a CSV export option someday? Not blocking, just handy.",
+    "usage": {
+      "openrouter/openai/gpt-4.1-nano": {
+        "completion_tokens": 240,
+        "prompt_tokens": 1234,
+        "total_tokens": 1474,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0,
+          "video_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "text_tokens": null,
+          "image_tokens": null,
+          "video_tokens": 0,
+          "cache_creation_tokens": 0
+        },
+        "cost": 0.0002194,
+        "is_byok": 0,
+        "cost_details": {
+          "upstream_inference_cost": 0.0002194,
+          "upstream_inference_prompt_cost": 0.00012340000000000002,
+          "upstream_inference_completions_cost": 9.6e-05
+        }
+      },
+      "openrouter/openai/gpt-4.1-mini": {
+        "completion_tokens": 304,
+        "prompt_tokens": 3179,
+        "total_tokens": 3483,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0,
+          "video_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "text_tokens": null,
+          "image_tokens": null,
+          "video_tokens": 0,
+          "cache_creation_tokens": 0
+        },
+        "cost": 0.001758,
+        "is_byok": 0,
+        "cost_details": {
+          "upstream_inference_cost": 0.001758,
+          "upstream_inference_prompt_cost": 0.0012716000000000001,
+          "upstream_inference_completions_cost": 0.0004864
+        }
+      }
+    },
+    "dollars": 0.0019774000000000003
+  },
+  {
+    "email": "Just wanted to say the new dashboard layout is a big improvement. Nice work.",
+    "usage": {
+      "openrouter/openai/gpt-4.1-nano": {
+        "completion_tokens": 246,
+        "prompt_tokens": 1246,
+        "total_tokens": 1492,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0,
+          "video_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "text_tokens": null,
+          "image_tokens": null,
+          "video_tokens": 0,
+          "cache_creation_tokens": 0
+        },
+        "cost": 0.000223,
+        "is_byok": 0,
+        "cost_details": {
+          "upstream_inference_cost": 0.000223,
+          "upstream_inference_prompt_cost": 0.0001246,
+          "upstream_inference_completions_cost": 9.84e-05
+        }
+      },
+      "openrouter/openai/gpt-4.1-mini": {
+        "completion_tokens": 333,
+        "prompt_tokens": 3135,
+        "total_tokens": 3468,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null,
+          "image_tokens": 0,
+          "video_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "text_tokens": null,
+          "image_tokens": null,
+          "video_tokens": 0,
+          "cache_creation_tokens": 0
+        },
+        "cost": 0.0017868,
+        "is_byok": 0,
+        "cost_details": {
+          "upstream_inference_cost": 0.0017868,
+          "upstream_inference_prompt_cost": 0.001254,
+          "upstream_inference_completions_cost": 0.0005327999999999999
+        }
+      }
+    },
+    "dollars": 0.0020098
+  }
+]

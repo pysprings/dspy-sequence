@@ -9,7 +9,8 @@
 # replay Session 9's calls from the DSPy cache and need no network.
 #
 # Run it from this directory with OPENROUTER_API_KEY set. The whole run makes
-# about 100 model calls and costs a few cents.
+# about 100 model calls and costs about 3 cents. Every run gives new samples,
+# so the numbers differ from the ones in the deck.
 set -e
 cd "$(dirname "$0")"
 PYTHON=../../../.venv/bin/python

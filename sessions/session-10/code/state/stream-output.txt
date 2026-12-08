@@ -1,0 +1,42 @@
+--- the observed inbox, cache off ---
+   4.76s  status  Searching the help center ...
+   4.88s  status  Found 3 passages. Writing the reply ...
+   5.82s  piece   'Thank you for bringing'
+   5.93s  piece   ' this to our attention. Please'
+   5.93s  piece   ' email support@'
+   5.93s  piece   'planbook.example with the details'
+   5.93s  piece   ' of the duplicate charge, including the'
+   5.93s  piece   ' charge'
+         ...     2 more pieces
+   6.41s  final   Prediction
+pieces of the reply : 8
+first piece after   : 5.82s
+the pieces, joined  : Thank you for bringing this to our attention. Please email
+                      support@planbook.example with the details of the duplicate
+                      charge, including the charge dates and amounts, so we can
+                      investigate and respond promptly.
+the final reply     : [PRIORITY] Thank you for bringing this to our attention.
+                      Please email support@planbook.example with the details of the
+                      duplicate charge, including the charge dates and amounts, so
+                      we can investigate and respond promptly.
+
+--- the same program, cache on, second run ---
+   0.01s  status  Searching the help center ...
+   0.12s  status  Found 3 passages. Writing the reply ...
+   0.13s  final   Prediction
+pieces of the reply : 0
+the final reply     : [PRIORITY] Thank you for bringing this to our attention.
+                      Please email support@planbook.example with the charge dates,
+                      amounts, and the last four digits of your card so we can
+                      promptly review and assist with the refund.
+
+--- the Refine program, cache off ---
+   3.72s  status  Searching the help center ...
+   3.83s  status  Found 3 passages. Writing the reply ...
+  11.91s  final   Prediction
+pieces of the reply : 0
+the final reply     : [PRIORITY] Thank you for reaching out. Your duplicate charge
+                      for March has been flagged, and our support team is working to
+                      process your refund promptly. You should receive an update
+                      within the next two business days. We appreciate your
+                      patience.

@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="1000" height="620" font-family="Helvetica, Arial, sans-serif">
+  <title>The grounded inbox with its Refine loop, and the six places where Session 10 observes it</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#555"/>
+    </marker>
+    <marker id="arrow-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8e44ad"/>
+    </marker>
+    <style>
+      .pred  { fill: #d9f3f0; stroke: #2a9d8f; stroke-width: 2; }
+      .code  { fill: #f0f0f0; stroke: #888; stroke-width: 2; }
+      .data  { fill: #fff; stroke: #555; stroke-width: 1.5; }
+      .name  { font-size: 16px; font-weight: bold; fill: #222; text-anchor: middle; }
+      .kind  { font-size: 12px; fill: #555; text-anchor: middle; }
+      .label { font-size: 13px; font-style: italic; fill: #333; }
+      .flow  { fill: none; stroke: #555; stroke-width: 1.6; marker-end: url(#arrow); }
+      .line  { fill: none; stroke: #555; stroke-width: 1.6; }
+      .loop  { fill: none; stroke: #999; stroke-width: 1.4; stroke-dasharray: 6 4; }
+      .probe { fill: none; stroke: #8e44ad; stroke-width: 2.4; marker-end: url(#arrow-p); }
+      .run   { fill: none; stroke: #8e44ad; stroke-width: 2; stroke-dasharray: 9 5; }
+      .dot   { fill: #8e44ad; stroke: #fff; stroke-width: 1.5; }
+      .num   { font-size: 13px; font-weight: bold; fill: #fff; text-anchor: middle; }
+      .key   { font-size: 14px; fill: #222; }
+      .now .dot { stroke: #f5a623; stroke-width: 4; }
+      .now .key { font-weight: bold; }
+    </style>
+  </defs>
+  <rect x="0" y="0" width="1000" height="620" fill="#fefefe"/>
+
+  <!-- ===================== the program ===================== -->
+
+  <!-- data: the email -->
+  <rect class="data" x="24" y="212" width="96" height="56" rx="28"/>
+  <text class="name" x="72" y="245">email</text>
+
+  <!-- the email feeds three steps -->
+  <path class="line" d="M 120 240 H 150 V 80"/>
+  <circle cx="150" cy="240" r="3" fill="#555"/>
+  <circle cx="150" cy="160" r="3" fill="#555"/>
+  <path class="flow" d="M 150 80 H 184"/>
+  <path class="flow" d="M 150 160 H 184"/>
+  <path class="flow" d="M 150 240 H 184"/>
+
+  <!-- triage -->
+  <rect class="pred" x="185" y="50" width="150" height="60" rx="8"/>
+  <text class="name" x="260" y="76">triage</text>
+  <text class="kind" x="260" y="96">Predict</text>
+
+  <!-- extract -->
+  <rect class="pred" x="185" y="130" width="150" height="60" rx="8"/>
+  <text class="name" x="260" y="156">extract</text>
+  <text class="kind" x="260" y="176">Predict, bug reports only</text>
+  <path class="flow" d="M 335 160 H 374"/>
+  <rect class="data" x="375" y="145" width="70" height="30" rx="15"/>
+  <text class="label" x="410" y="165" text-anchor="middle">ticket</text>
+
+  <!-- search -->
+  <rect class="code" x="185" y="210" width="150" height="60" rx="8"/>
+  <text class="name" x="260" y="236">search</text>
+  <text class="kind" x="260" y="256">retriever, k = 3</text>
+
+  <!-- knowledge base -->
+  <rect class="data" x="185" y="306" width="150" height="46" rx="8"/>
+  <text class="name" x="260" y="326" style="font-size:14px">knowledge base</text>
+  <text class="kind" x="260" y="343">32 passages</text>
+  <path class="flow" d="M 260 306 V 271"/>
+
+  <!-- triage outputs -->
+  <path class="flow" d="M 335 66 H 895 V 209"/>
+  <text class="label" x="660" y="58">urgency</text>
+  <path class="flow" d="M 335 94 H 500 V 209"/>
+  <text class="label" x="350" y="88">category</text>
+
+  <!-- search to draft -->
+  <path class="flow" d="M 335 240 H 424"/>
+  <text class="label" x="380" y="232" text-anchor="middle">context</text>
+
+  <!-- the Refine loop -->
+  <rect class="loop" x="412" y="196" width="392" height="198" rx="10"/>
+  <text class="kind" x="420" y="410" style="text-anchor:start">Refine loop: up to 3 attempts</text>
+
+  <!-- draft -->
+  <rect class="pred" x="425" y="210" width="150" height="60" rx="8"/>
+  <text class="name" x="500" y="236">draft</text>
+  <text class="kind" x="500" y="256">ChainOfThought</text>
+  <path class="flow" d="M 575 240 H 639"/>
+  <text class="label" x="607" y="232" text-anchor="middle">reply</text>
+
+  <!-- reward function -->
+  <rect class="code" x="640" y="210" width="150" height="60" rx="8"/>
+  <text class="name" x="715" y="236">reward function</text>
+  <text class="kind" x="715" y="256">a rule, then the judge</text>
+
+  <!-- judge -->
+  <path class="flow" d="M 750 270 V 329"/>
+  <rect class="pred" x="675" y="330" width="120" height="50" rx="8"/>
+  <text class="name" x="735" y="352" style="font-size:14px">judge</text>
+  <text class="kind" x="735" y="369">larger model</text>
+
+  <!-- hint writer -->
+  <path class="flow" d="M 660 270 V 355 H 576"/>
+  <text class="label" x="614" y="347" text-anchor="middle">low reward</text>
+  <rect class="pred" x="425" y="330" width="150" height="50" rx="8"/>
+  <text class="name" x="500" y="352" style="font-size:14px">hint writer</text>
+  <text class="kind" x="500" y="369">hidden predictor</text>
+  <path class="flow" d="M 500 330 V 271"/>
+  <text class="label" x="508" y="305">hint</text>
+
+  <!-- prefix -->
+  <path class="flow" d="M 790 240 H 819"/>
+  <rect class="code" x="820" y="210" width="150" height="60" rx="8"/>
+  <text class="name" x="895" y="236" style="font-size:14px">add [PRIORITY]</text>
+  <text class="kind" x="895" y="256">when urgency is high</text>
+
+  <!-- final reply -->
+  <path class="flow" d="M 895 270 V 329"/>
+  <rect class="data" x="812" y="330" width="166" height="50" rx="25"/>
+  <text class="name" x="895" y="360" style="font-size:14px">reply to the customer</text>
+
+  <!-- ===================== the observation points ===================== -->
+
+  <!-- 5: the whole run -->
+  <g id="p5" opacity="0.18">
+    <rect class="run" x="10" y="28" width="980" height="424" rx="12"/>
+    <circle class="dot" cx="968" cy="28" r="12"/>
+    <text class="num" x="968" y="32.5">5</text>
+  </g>
+
+  <!-- 1: one model call -->
+  <g id="p1">
+    <path class="probe" d="M 468 172 V 207"/>
+    <circle class="dot" cx="468" cy="162" r="12"/>
+    <text class="num" x="468" y="166.5">1</text>
+  </g>
+
+  <!-- 2: every model call -->
+  <g id="p2">
+    <circle class="dot" cx="335" cy="50" r="10"/><text class="num" x="335" y="54.5">2</text>
+    <circle class="dot" cx="335" cy="130" r="10"/><text class="num" x="335" y="134.5">2</text>
+    <circle class="dot" cx="575" cy="210" r="10"/><text class="num" x="575" y="214.5">2</text>
+    <circle class="dot" cx="795" cy="330" r="10"/><text class="num" x="795" y="334.5">2</text>
+    <circle class="dot" cx="425" cy="380" r="10"/><text class="num" x="425" y="384.5">2</text>
+  </g>
+
+  <!-- 3: the loop -->
+  <g id="p3" class="now">
+    <path class="probe" d="M 618 418 V 360"/>
+    <circle class="dot" cx="618" cy="428" r="12"/>
+    <text class="num" x="618" y="432.5">3</text>
+  </g>
+
+  <!-- 4: the search -->
+  <g id="p4" opacity="0.18">
+    <path class="probe" d="M 380 282 V 245"/>
+    <circle class="dot" cx="380" cy="292" r="12"/>
+    <text class="num" x="380" y="296.5">4</text>
+  </g>
+
+  <!-- 6: the reply as it forms -->
+  <g id="p6" opacity="0.18">
+    <path class="probe" d="M 895 416 V 384"/>
+    <circle class="dot" cx="895" cy="426" r="12"/>
+    <text class="num" x="895" y="430.5">6</text>
+  </g>
+
+  <!-- ===================== the key ===================== -->
+  <text x="30" y="482" font-size="13" font-weight="bold" fill="#8e44ad">What we want to observe</text>
+  <g id="k1">
+    <circle class="dot" cx="40" cy="506" r="11"/><text class="num" x="40" y="510.5">1</text>
+    <text class="key" x="60" y="511">One model call: the prompt and the raw reply</text>
+  </g>
+  <g id="k2">
+    <circle class="dot" cx="40" cy="536" r="11"/><text class="num" x="40" y="540.5">2</text>
+    <text class="key" x="60" y="541">Every model call: the tokens and the cost</text>
+  </g>
+  <g id="k3" class="now">
+    <circle class="dot" cx="40" cy="566" r="11"/><text class="num" x="40" y="570.5">3</text>
+    <text class="key" x="60" y="571">The loop: each attempt, its reward and its hint</text>
+  </g>
+  <g id="k4" opacity="0.18">
+    <circle class="dot" cx="520" cy="506" r="11"/><text class="num" x="520" y="510.5">4</text>
+    <text class="key" x="540" y="511">The search: the passages that came back</text>
+  </g>
+  <g id="k5" opacity="0.18">
+    <circle class="dot" cx="520" cy="536" r="11"/><text class="num" x="520" y="540.5">5</text>
+    <text class="key" x="540" y="541">The whole run: every step, in order, with its time</text>
+  </g>
+  <g id="k6" opacity="0.18">
+    <circle class="dot" cx="520" cy="566" r="11"/><text class="num" x="520" y="570.5">6</text>
+    <text class="key" x="540" y="571">The reply as it forms, token by token</text>
+  </g>
+
+  <!-- legend of box kinds -->
+  <rect class="pred" x="30" y="592" width="16" height="16" rx="3"/>
+  <text x="54" y="605" font-size="12" fill="#333">predictor: calls the model</text>
+  <rect class="code" x="240" y="592" width="16" height="16" rx="3"/>
+  <text x="264" y="605" font-size="12" fill="#333">plain Python</text>
+  <rect class="data" x="370" y="592" width="16" height="16" rx="8"/>
+  <text x="394" y="605" font-size="12" fill="#333">data</text>
+</svg>

@@ -4,3 +4,5 @@
 __pycache__/
 plots/
 .pandoc-plot.yml
+mlflow.db
+mlruns/

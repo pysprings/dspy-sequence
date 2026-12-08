@@ -76,7 +76,7 @@
 
   <!-- the Refine loop -->
   <rect class="loop" x="412" y="196" width="392" height="198" rx="10"/>
-  <text class="kind" x="420" y="410" style="text-anchor:start">Refine loop: up to 3 attempts</text>
+  <text class="kind" x="800" y="188" style="text-anchor:end">Refine loop: up to 3 attempts</text>
 
   <!-- draft -->
   <rect class="pred" x="425" y="210" width="150" height="60" rx="8"/>

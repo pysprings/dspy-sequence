@@ -8,9 +8,10 @@ Session 9 needed two workarounds for these facts. A Recorder replaced the
 reward function to count attempts, and a search through the call history
 found the hints. This script uses neither.
 
-The script has two parts:
-  1. the charged-twice email, attempt by attempt
-  2. the "what one email costs" table of Session 9 §6, for the Refine program
+The script has three parts:
+  1. the raw events of the charged-twice email, with no filter
+  2. the record of the same email: its steps, and then its attempts
+  3. the "what one email costs" table of Session 9 §6, for the Refine program
      with larger-model hints: six test emails, three runs
 """
 
@@ -18,19 +19,72 @@ import json
 import textwrap
 
 import dspy
+from dspy.utils.callback import BaseCallback
 
 from common import (EMAIL, HINT_LM, STATE, TASK_LM, InboxCallback, attempts_of, load_emails,
                     refine_inbox, wrapped)
 
+class EventLog(BaseCallback):
+    """Keeps one line for every event that DSPy sends, with no filter.
+
+    It shows what a callback receives before InboxCallback picks the events
+    that matter. A line is indented by the depth of the call it belongs to.
+    """
+
+    def __init__(self):
+        self.lines: list[str] = []
+        self.depth = 0
+
+    def _start(self, kind: str, what: str):
+        self.lines.append(f"{'  ' * self.depth}{kind}_start  {what}")
+        self.depth += 1
+
+    def _end(self, kind: str, what: str = ""):
+        self.depth -= 1
+        self.lines.append(f"{'  ' * self.depth}{kind}_end    {what}".rstrip())
+
+    def on_module_start(self, call_id, instance, inputs):
+        signature = getattr(getattr(instance, "signature", None), "__name__", "")
+        self._start("on_module", type(instance).__name__ + (f" ({signature})" if signature else ""))
+
+    def on_module_end(self, call_id, outputs, exception):
+        fields = ", ".join(outputs.keys()) if isinstance(outputs, dspy.Prediction) else ""
+        self._end("on_module", f"-> {fields}" if fields else "")
+
+    def on_lm_start(self, call_id, instance, inputs):
+        self._start("on_lm", instance.model.split("/")[-1])
+
+    def on_lm_end(self, call_id, outputs, exception):
+        self._end("on_lm")
+
+    def on_adapter_format_start(self, call_id, instance, inputs):
+        self._start("on_adapter_format", "")
+
+    def on_adapter_format_end(self, call_id, outputs, exception):
+        self._end("on_adapter_format")
+
+    def on_adapter_parse_start(self, call_id, instance, inputs):
+        self._start("on_adapter_parse", "")
+
+    def on_adapter_parse_end(self, call_id, outputs, exception):
+        self._end("on_adapter_parse")
+
+
 # The two lines that matter. Every program in this process now reports to `tracker`.
 tracker = InboxCallback()
-dspy.configure(lm=TASK_LM, callbacks=[tracker])
+log = EventLog()
+dspy.configure(lm=TASK_LM, callbacks=[tracker, log])
 
 inbox = refine_inbox()
 with dspy.context(lm=HINT_LM):
     pred = inbox(email=EMAIL)
 
 record = tracker.records[-1]
+
+print("--- every event that DSPy sent for one email: the first 12 ---")
+for line in log.lines[:12]:
+    print(line.rstrip())
+print(f"... {len(log.lines) - 12} more events, {len(log.lines)} in all\n")
 
 print("--- the steps of one record, in the order they ran ---")
 for step in record["steps"]:

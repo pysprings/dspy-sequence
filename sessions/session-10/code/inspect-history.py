@@ -48,6 +48,9 @@ def shorten(block: str, width: int = 84) -> str:
     return "\n".join(line if len(line) <= width else line[: width - 4] + " ..." for line in block.splitlines())
 
 
+print("\n--- call 1 in full, as inspect_history prints it: the triage call ---")
+print(shorten(calls[0]))
+
 hinted = next(c for c in calls if "[[ ## hint_ ## ]]\n" in c.split("User message:")[-1]
               and "program_code" not in c)
 user_message = hinted.split("User message:")[1].split("Respond with the corresponding")[0].strip()

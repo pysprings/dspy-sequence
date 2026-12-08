@@ -563,72 +563,9 @@ customer.</figcaption>
 <p>Session 9’s three questions are here. The cost is point 2. The
 attempts and the hints are point 3. The other points are new.</p>
 <p>We take the points in order. Each section adds one tool, and one more
-point becomes visible:</p>
-<table>
-<colgroup>
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-</colgroup>
-<thead>
-<tr>
-<th>Point</th>
-<th>Where</th>
-<th>What we want to see</th>
-<th>The tool</th>
-<th>Section</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>1</td>
-<td>the model call of <code>draft</code></td>
-<td>the prompt and the raw reply</td>
-<td><code>dspy.inspect_history</code></td>
-<td>§2</td>
-</tr>
-<tr>
-<td>2</td>
-<td>every predictor</td>
-<td>the tokens that each model uses, and their cost</td>
-<td><code>track_usage</code></td>
-<td>§3</td>
-</tr>
-<tr>
-<td>3</td>
-<td>the <code>Refine</code> loop</td>
-<td>each attempt, its reward, and its hint</td>
-<td>a callback</td>
-<td>§4</td>
-</tr>
-<tr>
-<td>4</td>
-<td>the output of <code>search</code></td>
-<td>the passages that came back</td>
-<td><code>dspy.Tool</code> and the callback</td>
-<td>§5</td>
-</tr>
-<tr>
-<td>5</td>
-<td>the whole run</td>
-<td>every step, in order, with its time</td>
-<td>MLflow tracing</td>
-<td>§6</td>
-</tr>
-<tr>
-<td>6</td>
-<td>the reply to the customer</td>
-<td>the reply as it forms, piece by piece</td>
-<td><code>dspy.streamify</code></td>
-<td>§7</td>
-</tr>
-</tbody>
-</table>
-<p>The order goes from the simplest tool to the most complete one. Point
-1 needs one line of code and shows one call. Point 5 needs a second
-package and shows the whole run.</p>
+point becomes visible. The order goes from the simplest tool to the most
+complete one. Point 1 needs one line of code and shows one call. Point 5
+needs a second package and shows the whole run.</p>
 <h3 id="how-each-section-works">How each section works</h3>
 <p>Every section from §2 to §7 has the same six parts, and each part
 moves closer than the last:</p>
@@ -654,52 +591,7 @@ That gap is the reason for the next point.</li>
 <li>Stream a reply, and say why a retry loop stops the stream</li>
 <li>Name four things a tracker does not do</li>
 </ul>
-<h3 id="versions-and-numbers">Versions and numbers</h3>
-<p>All code and numbers use DSPy 3.3.0, as in Session 9; DSPy 3.5.0
-changes the prompt format and the names of the usage fields, and we did
-not test today’s scripts on it.</p>
-<p>Today’s scripts are of two kinds, and the kind decides how to read
-their numbers:</p>
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr>
-<th>Scripts</th>
-<th>Model calls</th>
-<th>Their numbers</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>inspect-history.py</code>, <code>callback.py</code>,
-<code>observe-search.py</code></td>
-<td>none: they replay Session 9’s calls from the DSPy cache</td>
-<td>the same on every run, and the same as Session 9</td>
-</tr>
-<tr>
-<td><code>usage.py</code>, <code>stream.py</code>,
-<code>trace.py</code></td>
-<td>real calls, with the cache off</td>
-<td>different on every run, because each reply is a new sample</td>
-</tr>
-</tbody>
-</table>
-<p>The <strong>cache</strong> is DSPy’s store of past model calls. When
-a program sends a prompt that the cache holds, DSPy returns the stored
-output and calls no model. Session 9 ran the charged-twice email, so the
-cache holds its ten calls. The first group of scripts reads those calls
-back. That is why the email takes three attempts in §2, §4, and §5,
-exactly as in the sketch above.</p>
-<p>The second group turns the cache off. Each run samples new replies,
-so the loop can end sooner or later. In §6 the same email takes two
-attempts.</p>
-<p><code>code/run-live.sh</code> runs the second group and saves the
-output under <code>code/state</code>. One run of all three makes about
-100 model calls and costs about 3 cents.</p>
+<p>All code and numbers use DSPy 3.3.0, as in Session 9.</p>
 <h2 id="point-1-one-model-call">2. Point 1: One Model Call</h2>
 <figure>
 <img role="img" aria-label="The observation diagram with marker 1 ringed: the model call of draft. The other five markers are faint." src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDYyMCIgd2lkdGg9IjEwMDAiIGhlaWdodD0iNjIwIiBmb250LWZhbWlseT0iSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiI+CiAgPHRpdGxlPlRoZSBncm91bmRlZCBpbmJveCB3aXRoIGl0cyBSZWZpbmUgbG9vcCwgYW5kIHRoZSBzaXggcGxhY2VzIHdoZXJlIFNlc3Npb24gMTAgb2JzZXJ2ZXMgaXQ8L3RpdGxlPgogIDxkZWZzPgogICAgPG1hcmtlciBpZD0iYXJyb3ciIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjciIG1hcmtlckhlaWdodD0iNyIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPgogICAgICA8cGF0aCBkPSJNIDAgMCBMIDEwIDUgTCAwIDEwIHoiIGZpbGw9IiM1NTUiLz4KICAgIDwvbWFya2VyPgogICAgPG1hcmtlciBpZD0iYXJyb3ctcCIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNiIgbWFya2VySGVpZ2h0PSI2IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+CiAgICAgIDxwYXRoIGQ9Ik0gMCAwIEwgMTAgNSBMIDAgMTAgeiIgZmlsbD0iIzhlNDRhZCIvPgogICAgPC9tYXJrZXI+CiAgICA8c3R5bGU+CiAgICAgIC5wcmVkICB7IGZpbGw6ICNkOWYzZjA7IHN0cm9rZTogIzJhOWQ4Zjsgc3Ryb2tlLXdpZHRoOiAyOyB9CiAgICAgIC5jb2RlICB7IGZpbGw6ICNmMGYwZjA7IHN0cm9rZTogIzg4ODsgc3Ryb2tlLXdpZHRoOiAyOyB9CiAgICAgIC5kYXRhICB7IGZpbGw6ICNmZmY7IHN0cm9rZTogIzU1NTsgc3Ryb2tlLXdpZHRoOiAxLjU7IH0KICAgICAgLm5hbWUgIHsgZm9udC1zaXplOiAxNnB4OyBmb250LXdlaWdodDogYm9sZDsgZmlsbDogIzIyMjsgdGV4dC1hbmNob3I6IG1pZGRsZTsgfQogICAgICAua2luZCAgeyBmb250LXNpemU6IDEycHg7IGZpbGw6ICM1NTU7IHRleHQtYW5jaG9yOiBtaWRkbGU7IH0KICAgICAgLmxhYmVsIHsgZm9udC1zaXplOiAxM3B4OyBmb250LXN0eWxlOiBpdGFsaWM7IGZpbGw6ICMzMzM7IH0KICAgICAgLmZsb3cgIHsgZmlsbDogbm9uZTsgc3Ryb2tlOiAjNTU1OyBzdHJva2Utd2lkdGg6IDEuNjsgbWFya2VyLWVuZDogdXJsKCNhcnJvdyk7IH0KICAgICAgLmxpbmUgIHsgZmlsbDogbm9uZTsgc3Ryb2tlOiAjNTU1OyBzdHJva2Utd2lkdGg6IDEuNjsgfQogICAgICAubG9vcCAgeyBmaWxsOiBub25lOyBzdHJva2U6ICM5OTk7IHN0cm9rZS13aWR0aDogMS40OyBzdHJva2UtZGFzaGFycmF5OiA2IDQ7IH0KICAgICAgLnByb2JlIHsgZmlsbDogbm9uZTsgc3Ryb2tlOiAjOGU0NGFkOyBzdHJva2Utd2lkdGg6IDIuNDsgbWFya2VyLWVuZDogdXJsKCNhcnJvdy1wKTsgfQogICAgICAucnVuICAgeyBmaWxsOiBub25lOyBzdHJva2U6ICM4ZTQ0YWQ7IHN0cm9rZS13aWR0aDogMjsgc3Ryb2tlLWRhc2hhcnJheTogOSA1OyB9CiAgICAgIC5kb3QgICB7IGZpbGw6ICM4ZTQ0YWQ7IHN0cm9rZTogI2ZmZjsgc3Ryb2tlLXdpZHRoOiAxLjU7IH0KICAgICAgLm51bSAgIHsgZm9udC1zaXplOiAxM3B4OyBmb250LXdlaWdodDogYm9sZDsgZmlsbDogI2ZmZjsgdGV4dC1hbmNob3I6IG1pZGRsZTsgfQogICAgICAua2V5ICAgeyBmb250LXNpemU6IDE0cHg7IGZpbGw6ICMyMjI7IH0KICAgICAgLm5vdyAuZG90IHsgc3Ryb2tlOiAjZjVhNjIzOyBzdHJva2Utd2lkdGg6IDQ7IH0KICAgICAgLm5vdyAua2V5IHsgZm9udC13ZWlnaHQ6IGJvbGQ7IH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMDAwIiBoZWlnaHQ9IjYyMCIgZmlsbD0iI2ZlZmVmZSIvPgoKICA8IS0tID09PT09PT09PT09PT09PT09PT09PSB0aGUgcHJvZ3JhbSA9PT09PT09PT09PT09PT09PT09PT0gLS0+CgogIDwhLS0gZGF0YTogdGhlIGVtYWlsIC0tPgogIDxyZWN0IGNsYXNzPSJkYXRhIiB4PSIyNCIgeT0iMjEyIiB3aWR0aD0iOTYiIGhlaWdodD0iNTYiIHJ4PSIyOCIvPgogIDx0ZXh0IGNsYXNzPSJuYW1lIiB4PSI3MiIgeT0iMjQ1Ij5lbWFpbDwvdGV4dD4KCiAgPCEtLSB0aGUgZW1haWwgZmVlZHMgdGhyZWUgc3RlcHMgLS0+CiAgPHBhdGggY2xhc3M9ImxpbmUiIGQ9Ik0gMTIwIDI0MCBIIDE1MCBWIDgwIi8+CiAgPGNpcmNsZSBjeD0iMTUwIiBjeT0iMjQwIiByPSIzIiBmaWxsPSIjNTU1Ii8+CiAgPGNpcmNsZSBjeD0iMTUwIiBjeT0iMTYwIiByPSIzIiBmaWxsPSIjNTU1Ii8+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gMTUwIDgwIEggMTg0Ii8+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gMTUwIDE2MCBIIDE4NCIvPgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDE1MCAyNDAgSCAxODQiLz4KCiAgPCEtLSB0cmlhZ2UgLS0+CiAgPHJlY3QgY2xhc3M9InByZWQiIHg9IjE4NSIgeT0iNTAiIHdpZHRoPSIxNTAiIGhlaWdodD0iNjAiIHJ4PSI4Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9IjI2MCIgeT0iNzYiPnRyaWFnZTwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iMjYwIiB5PSI5NiI+UHJlZGljdDwvdGV4dD4KCiAgPCEtLSBleHRyYWN0IC0tPgogIDxyZWN0IGNsYXNzPSJwcmVkIiB4PSIxODUiIHk9IjEzMCIgd2lkdGg9IjE1MCIgaGVpZ2h0PSI2MCIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iMjYwIiB5PSIxNTYiPmV4dHJhY3Q8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjI2MCIgeT0iMTc2Ij5QcmVkaWN0LCBidWcgcmVwb3J0cyBvbmx5PC90ZXh0PgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDMzNSAxNjAgSCAzNzQiLz4KICA8cmVjdCBjbGFzcz0iZGF0YSIgeD0iMzc1IiB5PSIxNDUiIHdpZHRoPSI3MCIgaGVpZ2h0PSIzMCIgcng9IjE1Ii8+CiAgPHRleHQgY2xhc3M9ImxhYmVsIiB4PSI0MTAiIHk9IjE2NSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+dGlja2V0PC90ZXh0PgoKICA8IS0tIHNlYXJjaCAtLT4KICA8cmVjdCBjbGFzcz0iY29kZSIgeD0iMTg1IiB5PSIyMTAiIHdpZHRoPSIxNTAiIGhlaWdodD0iNjAiIHJ4PSI4Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9IjI2MCIgeT0iMjM2Ij5zZWFyY2g8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjI2MCIgeT0iMjU2Ij5yZXRyaWV2ZXIsIGsgPSAzPC90ZXh0PgoKICA8IS0tIGtub3dsZWRnZSBiYXNlIC0tPgogIDxyZWN0IGNsYXNzPSJkYXRhIiB4PSIxODUiIHk9IjMwNiIgd2lkdGg9IjE1MCIgaGVpZ2h0PSI0NiIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iMjYwIiB5PSIzMjYiIHN0eWxlPSJmb250LXNpemU6MTRweCI+a25vd2xlZGdlIGJhc2U8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjI2MCIgeT0iMzQzIj4zMiBwYXNzYWdlczwvdGV4dD4KICA8cGF0aCBjbGFzcz0iZmxvdyIgZD0iTSAyNjAgMzA2IFYgMjcxIi8+CgogIDwhLS0gdHJpYWdlIG91dHB1dHMgLS0+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gMzM1IDY2IEggODk1IFYgMjA5Ii8+CiAgPHRleHQgY2xhc3M9ImxhYmVsIiB4PSI2NjAiIHk9IjU4Ij51cmdlbmN5PC90ZXh0PgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDMzNSA5NCBIIDUwMCBWIDIwOSIvPgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iMzUwIiB5PSI4OCI+Y2F0ZWdvcnk8L3RleHQ+CgogIDwhLS0gc2VhcmNoIHRvIGRyYWZ0IC0tPgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDMzNSAyNDAgSCA0MjQiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjM4MCIgeT0iMjMyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5jb250ZXh0PC90ZXh0PgoKICA8IS0tIHRoZSBSZWZpbmUgbG9vcCAtLT4KICA8cmVjdCBjbGFzcz0ibG9vcCIgeD0iNDEyIiB5PSIxOTYiIHdpZHRoPSIzOTIiIGhlaWdodD0iMTk4IiByeD0iMTAiLz4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iODAwIiB5PSIxODgiIHN0eWxlPSJ0ZXh0LWFuY2hvcjplbmQiPlJlZmluZSBsb29wOiB1cCB0byAzIGF0dGVtcHRzPC90ZXh0PgoKICA8IS0tIGRyYWZ0IC0tPgogIDxyZWN0IGNsYXNzPSJwcmVkIiB4PSI0MjUiIHk9IjIxMCIgd2lkdGg9IjE1MCIgaGVpZ2h0PSI2MCIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iNTAwIiB5PSIyMzYiPmRyYWZ0PC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJraW5kIiB4PSI1MDAiIHk9IjI1NiI+Q2hhaW5PZlRob3VnaHQ8L3RleHQ+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gNTc1IDI0MCBIIDYzOSIvPgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iNjA3IiB5PSIyMzIiIHRleHQtYW5jaG9yPSJtaWRkbGUiPnJlcGx5PC90ZXh0PgoKICA8IS0tIHJld2FyZCBmdW5jdGlvbiAtLT4KICA8cmVjdCBjbGFzcz0iY29kZSIgeD0iNjQwIiB5PSIyMTAiIHdpZHRoPSIxNTAiIGhlaWdodD0iNjAiIHJ4PSI4Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9IjcxNSIgeT0iMjM2Ij5yZXdhcmQgZnVuY3Rpb248L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjcxNSIgeT0iMjU2Ij5hIHJ1bGUsIHRoZW4gdGhlIGp1ZGdlPC90ZXh0PgoKICA8IS0tIGp1ZGdlIC0tPgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDc1MCAyNzAgViAzMjkiLz4KICA8cmVjdCBjbGFzcz0icHJlZCIgeD0iNjc1IiB5PSIzMzAiIHdpZHRoPSIxMjAiIGhlaWdodD0iNTAiIHJ4PSI4Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9IjczNSIgeT0iMzUyIiBzdHlsZT0iZm9udC1zaXplOjE0cHgiPmp1ZGdlPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJraW5kIiB4PSI3MzUiIHk9IjM2OSI+bGFyZ2VyIG1vZGVsPC90ZXh0PgoKICA8IS0tIGhpbnQgd3JpdGVyIC0tPgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDY2MCAyNzAgViAzNTUgSCA1NzYiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjYxNCIgeT0iMzQ3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5sb3cgcmV3YXJkPC90ZXh0PgogIDxyZWN0IGNsYXNzPSJwcmVkIiB4PSI0MjUiIHk9IjMzMCIgd2lkdGg9IjE1MCIgaGVpZ2h0PSI1MCIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iNTAwIiB5PSIzNTIiIHN0eWxlPSJmb250LXNpemU6MTRweCI+aGludCB3cml0ZXI8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjUwMCIgeT0iMzY5Ij5oaWRkZW4gcHJlZGljdG9yPC90ZXh0PgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDUwMCAzMzAgViAyNzEiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjUwOCIgeT0iMzA1Ij5oaW50PC90ZXh0PgoKICA8IS0tIHByZWZpeCAtLT4KICA8cGF0aCBjbGFzcz0iZmxvdyIgZD0iTSA3OTAgMjQwIEggODE5Ii8+CiAgPHJlY3QgY2xhc3M9ImNvZGUiIHg9IjgyMCIgeT0iMjEwIiB3aWR0aD0iMTUwIiBoZWlnaHQ9IjYwIiByeD0iOCIvPgogIDx0ZXh0IGNsYXNzPSJuYW1lIiB4PSI4OTUiIHk9IjIzNiIgc3R5bGU9ImZvbnQtc2l6ZToxNHB4Ij5hZGQgW1BSSU9SSVRZXTwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iODk1IiB5PSIyNTYiPndoZW4gdXJnZW5jeSBpcyBoaWdoPC90ZXh0PgoKICA8IS0tIGZpbmFsIHJlcGx5IC0tPgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDg5NSAyNzAgViAzMjkiLz4KICA8cmVjdCBjbGFzcz0iZGF0YSIgeD0iODEyIiB5PSIzMzAiIHdpZHRoPSIxNjYiIGhlaWdodD0iNTAiIHJ4PSIyNSIvPgogIDx0ZXh0IGNsYXNzPSJuYW1lIiB4PSI4OTUiIHk9IjM2MCIgc3R5bGU9ImZvbnQtc2l6ZToxNHB4Ij5yZXBseSB0byB0aGUgY3VzdG9tZXI8L3RleHQ+CgogIDwhLS0gPT09PT09PT09PT09PT09PT09PT09IHRoZSBvYnNlcnZhdGlvbiBwb2ludHMgPT09PT09PT09PT09PT09PT09PT09IC0tPgoKICA8IS0tIDU6IHRoZSB3aG9sZSBydW4gLS0+CiAgPGcgaWQ9InA1IiBvcGFjaXR5PSIwLjE4Ij4KICAgIDxyZWN0IGNsYXNzPSJydW4iIHg9IjEwIiB5PSIyOCIgd2lkdGg9Ijk4MCIgaGVpZ2h0PSI0MjQiIHJ4PSIxMiIvPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iOTY4IiBjeT0iMjgiIHI9IjEyIi8+CiAgICA8dGV4dCBjbGFzcz0ibnVtIiB4PSI5NjgiIHk9IjMyLjUiPjU8L3RleHQ+CiAgPC9nPgoKICA8IS0tIDE6IG9uZSBtb2RlbCBjYWxsIC0tPgogIDxnIGlkPSJwMSIgY2xhc3M9Im5vdyI+CiAgICA8cGF0aCBjbGFzcz0icHJvYmUiIGQ9Ik0gNDY4IDE3MiBWIDIwNyIvPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iNDY4IiBjeT0iMTYyIiByPSIxMiIvPgogICAgPHRleHQgY2xhc3M9Im51bSIgeD0iNDY4IiB5PSIxNjYuNSI+MTwvdGV4dD4KICA8L2c+CgogIDwhLS0gMjogZXZlcnkgbW9kZWwgY2FsbCAtLT4KICA8ZyBpZD0icDIiIG9wYWNpdHk9IjAuMTgiPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iMzM1IiBjeT0iNTAiIHI9IjEwIi8+PHRleHQgY2xhc3M9Im51bSIgeD0iMzM1IiB5PSI1NC41Ij4yPC90ZXh0PgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iMzM1IiBjeT0iMTMwIiByPSIxMCIvPjx0ZXh0IGNsYXNzPSJudW0iIHg9IjMzNSIgeT0iMTM0LjUiPjI8L3RleHQ+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSI1NzUiIGN5PSIyMTAiIHI9IjEwIi8+PHRleHQgY2xhc3M9Im51bSIgeD0iNTc1IiB5PSIyMTQuNSI+MjwvdGV4dD4KICAgIDxjaXJjbGUgY2xhc3M9ImRvdCIgY3g9Ijc5NSIgY3k9IjMzMCIgcj0iMTAiLz48dGV4dCBjbGFzcz0ibnVtIiB4PSI3OTUiIHk9IjMzNC41Ij4yPC90ZXh0PgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iNDI1IiBjeT0iMzgwIiByPSIxMCIvPjx0ZXh0IGNsYXNzPSJudW0iIHg9IjQyNSIgeT0iMzg0LjUiPjI8L3RleHQ+CiAgPC9nPgoKICA8IS0tIDM6IHRoZSBsb29wIC0tPgogIDxnIGlkPSJwMyIgb3BhY2l0eT0iMC4xOCI+CiAgICA8cGF0aCBjbGFzcz0icHJvYmUiIGQ9Ik0gNjE4IDQxOCBWIDM2MCIvPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iNjE4IiBjeT0iNDI4IiByPSIxMiIvPgogICAgPHRleHQgY2xhc3M9Im51bSIgeD0iNjE4IiB5PSI0MzIuNSI+MzwvdGV4dD4KICA8L2c+CgogIDwhLS0gNDogdGhlIHNlYXJjaCAtLT4KICA8ZyBpZD0icDQiIG9wYWNpdHk9IjAuMTgiPgogICAgPHBhdGggY2xhc3M9InByb2JlIiBkPSJNIDM4MCAyODIgViAyNDUiLz4KICAgIDxjaXJjbGUgY2xhc3M9ImRvdCIgY3g9IjM4MCIgY3k9IjI5MiIgcj0iMTIiLz4KICAgIDx0ZXh0IGNsYXNzPSJudW0iIHg9IjM4MCIgeT0iMjk2LjUiPjQ8L3RleHQ+CiAgPC9nPgoKICA8IS0tIDY6IHRoZSByZXBseSBhcyBpdCBmb3JtcyAtLT4KICA8ZyBpZD0icDYiIG9wYWNpdHk9IjAuMTgiPgogICAgPHBhdGggY2xhc3M9InByb2JlIiBkPSJNIDg5NSA0MTYgViAzODQiLz4KICAgIDxjaXJjbGUgY2xhc3M9ImRvdCIgY3g9Ijg5NSIgY3k9IjQyNiIgcj0iMTIiLz4KICAgIDx0ZXh0IGNsYXNzPSJudW0iIHg9Ijg5NSIgeT0iNDMwLjUiPjY8L3RleHQ+CiAgPC9nPgoKICA8IS0tID09PT09PT09PT09PT09PT09PT09PSB0aGUga2V5ID09PT09PT09PT09PT09PT09PT09PSAtLT4KICA8dGV4dCB4PSIzMCIgeT0iNDgyIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iYm9sZCIgZmlsbD0iIzhlNDRhZCI+V2hhdCB3ZSB3YW50IHRvIG9ic2VydmU8L3RleHQ+CiAgPGcgaWQ9ImsxIiBjbGFzcz0ibm93Ij4KICAgIDxjaXJjbGUgY2xhc3M9ImRvdCIgY3g9IjQwIiBjeT0iNTA2IiByPSIxMSIvPjx0ZXh0IGNsYXNzPSJudW0iIHg9IjQwIiB5PSI1MTAuNSI+MTwvdGV4dD4KICAgIDx0ZXh0IGNsYXNzPSJrZXkiIHg9IjYwIiB5PSI1MTEiPk9uZSBtb2RlbCBjYWxsOiB0aGUgcHJvbXB0IGFuZCB0aGUgcmF3IHJlcGx5PC90ZXh0PgogIDwvZz4KICA8ZyBpZD0iazIiIG9wYWNpdHk9IjAuMTgiPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iNDAiIGN5PSI1MzYiIHI9IjExIi8+PHRleHQgY2xhc3M9Im51bSIgeD0iNDAiIHk9IjU0MC41Ij4yPC90ZXh0PgogICAgPHRleHQgY2xhc3M9ImtleSIgeD0iNjAiIHk9IjU0MSI+RXZlcnkgbW9kZWwgY2FsbDogdGhlIHRva2VucyBhbmQgdGhlIGNvc3Q8L3RleHQ+CiAgPC9nPgogIDxnIGlkPSJrMyIgb3BhY2l0eT0iMC4xOCI+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSI0MCIgY3k9IjU2NiIgcj0iMTEiLz48dGV4dCBjbGFzcz0ibnVtIiB4PSI0MCIgeT0iNTcwLjUiPjM8L3RleHQ+CiAgICA8dGV4dCBjbGFzcz0ia2V5IiB4PSI2MCIgeT0iNTcxIj5UaGUgbG9vcDogZWFjaCBhdHRlbXB0LCBpdHMgcmV3YXJkIGFuZCBpdHMgaGludDwvdGV4dD4KICA8L2c+CiAgPGcgaWQ9Ims0IiBvcGFjaXR5PSIwLjE4Ij4KICAgIDxjaXJjbGUgY2xhc3M9ImRvdCIgY3g9IjUyMCIgY3k9IjUwNiIgcj0iMTEiLz48dGV4dCBjbGFzcz0ibnVtIiB4PSI1MjAiIHk9IjUxMC41Ij40PC90ZXh0PgogICAgPHRleHQgY2xhc3M9ImtleSIgeD0iNTQwIiB5PSI1MTEiPlRoZSBzZWFyY2g6IHRoZSBwYXNzYWdlcyB0aGF0IGNhbWUgYmFjazwvdGV4dD4KICA8L2c+CiAgPGcgaWQ9Ims1IiBvcGFjaXR5PSIwLjE4Ij4KICAgIDxjaXJjbGUgY2xhc3M9ImRvdCIgY3g9IjUyMCIgY3k9IjUzNiIgcj0iMTEiLz48dGV4dCBjbGFzcz0ibnVtIiB4PSI1MjAiIHk9IjU0MC41Ij41PC90ZXh0PgogICAgPHRleHQgY2xhc3M9ImtleSIgeD0iNTQwIiB5PSI1NDEiPlRoZSB3aG9sZSBydW46IGV2ZXJ5IHN0ZXAsIGluIG9yZGVyLCB3aXRoIGl0cyB0aW1lPC90ZXh0PgogIDwvZz4KICA8ZyBpZD0iazYiIG9wYWNpdHk9IjAuMTgiPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iNTIwIiBjeT0iNTY2IiByPSIxMSIvPjx0ZXh0IGNsYXNzPSJudW0iIHg9IjUyMCIgeT0iNTcwLjUiPjY8L3RleHQ+CiAgICA8dGV4dCBjbGFzcz0ia2V5IiB4PSI1NDAiIHk9IjU3MSI+VGhlIHJlcGx5IGFzIGl0IGZvcm1zLCB0b2tlbiBieSB0b2tlbjwvdGV4dD4KICA8L2c+CgogIDwhLS0gbGVnZW5kIG9mIGJveCBraW5kcyAtLT4KICA8cmVjdCBjbGFzcz0icHJlZCIgeD0iMzAiIHk9IjU5MiIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiByeD0iMyIvPgogIDx0ZXh0IHg9IjU0IiB5PSI2MDUiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMzMzMiPnByZWRpY3RvcjogY2FsbHMgdGhlIG1vZGVsPC90ZXh0PgogIDxyZWN0IGNsYXNzPSJjb2RlIiB4PSIyNDAiIHk9IjU5MiIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiByeD0iMyIvPgogIDx0ZXh0IHg9IjI2NCIgeT0iNjA1IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzMzIj5wbGFpbiBQeXRob248L3RleHQ+CiAgPHJlY3QgY2xhc3M9ImRhdGEiIHg9IjM3MCIgeT0iNTkyIiB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHJ4PSI4Ii8+CiAgPHRleHQgeD0iMzk0IiB5PSI2MDUiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMzMzMiPmRhdGE8L3RleHQ+Cjwvc3ZnPgo=" alt="The observation diagram with marker 1 ringed: the model call of draft. The other five markers are faint." />
@@ -733,6 +625,10 @@ diagram. <code>EMAIL</code> is the charged-twice email. The
 <code>with</code> line makes the larger model write the hints.</p>
 <p>The last line is the only new one. It asks for the last 20 calls. The
 global history holds ten, so it prints all ten.</p>
+<p>One note on the run. This script makes no new model call. DSPy keeps
+past calls in a cache, and the script reads back the ten calls that
+Session 9 made for this email. So the run is the one in the sketch of
+§1, with three attempts.</p>
 <h3 id="what-comes-out">What comes out</h3>
 <p><code>inspect_history</code> prints the full text of each call. For
 ten calls, that is about 40,000 characters, which does not fit on a
@@ -801,11 +697,29 @@ attempt 3, and calls 9 and 10 are its verdicts.</p>
 <h3 id="a-closer-look-the-simplest-call">A closer look: the simplest
 call</h3>
 <p>Now we read one call in full. Call 1, the <code>triage</code> call,
-is the shortest. The script cuts each line at 84 columns.</p>
-<p>Every call has three parts. The first is the <strong>system
-message</strong>. The adapter writes it from the signature. It names the
-input fields and the output fields, shows the format, and ends with the
-instructions:</p>
+is the shortest. First, here is what happens in any call:</p>
+<figure>
+<img role="img" aria-label="Block diagram of one model call. The signature and the inputs go to the adapter, which writes the prompt as a system message and a user message. The model reads both and writes a response as raw text. The adapter reads the fields from the response and returns the outputs. A bracket under the system message, the user message, and the response says that the global history keeps these three pieces of text for every call, and that dspy.inspect_history prints them." src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDI5MCIgd2lkdGg9IjEwMDAiIGhlaWdodD0iMjkwIiBmb250LWZhbWlseT0iSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiI+CiAgPHRpdGxlPk9uZSBtb2RlbCBjYWxsLCBhbmQgdGhlIHRocmVlIHBpZWNlcyBvZiB0ZXh0IHRoYXQgdGhlIGdsb2JhbCBoaXN0b3J5IGtlZXBzPC90aXRsZT4KICA8ZGVmcz4KICAgIDxtYXJrZXIgaWQ9ImFycm93IiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj4KICAgICAgPHBhdGggZD0iTSAwIDAgTCAxMCA1IEwgMCAxMCB6IiBmaWxsPSIjNTU1Ii8+CiAgICA8L21hcmtlcj4KICAgIDxzdHlsZT4KICAgICAgLnByZWQgIHsgZmlsbDogI2Q5ZjNmMDsgc3Ryb2tlOiAjMmE5ZDhmOyBzdHJva2Utd2lkdGg6IDI7IH0KICAgICAgLmNvZGUgIHsgZmlsbDogI2YwZjBmMDsgc3Ryb2tlOiAjODg4OyBzdHJva2Utd2lkdGg6IDI7IH0KICAgICAgLmRhdGEgIHsgZmlsbDogI2ZmZjsgc3Ryb2tlOiAjNTU1OyBzdHJva2Utd2lkdGg6IDEuNTsgfQogICAgICAubmFtZSAgeyBmb250LXNpemU6IDE1cHg7IGZvbnQtd2VpZ2h0OiBib2xkOyBmaWxsOiAjMjIyOyB0ZXh0LWFuY2hvcjogbWlkZGxlOyB9CiAgICAgIC5raW5kICB7IGZvbnQtc2l6ZTogMTJweDsgZmlsbDogIzU1NTsgdGV4dC1hbmNob3I6IG1pZGRsZTsgfQogICAgICAuZmxvdyAgeyBmaWxsOiBub25lOyBzdHJva2U6ICM1NTU7IHN0cm9rZS13aWR0aDogMS42OyBtYXJrZXItZW5kOiB1cmwoI2Fycm93KTsgfQogICAgICAua2VlcCAgeyBmaWxsOiBub25lOyBzdHJva2U6ICM4ZTQ0YWQ7IHN0cm9rZS13aWR0aDogMi4yOyB9CiAgICAgIC5kb3QgICB7IGZpbGw6ICM4ZTQ0YWQ7IHN0cm9rZTogI2ZmZjsgc3Ryb2tlLXdpZHRoOiAxLjU7IH0KICAgICAgLm51bSAgIHsgZm9udC1zaXplOiAxM3B4OyBmb250LXdlaWdodDogYm9sZDsgZmlsbDogI2ZmZjsgdGV4dC1hbmNob3I6IG1pZGRsZTsgfQogICAgICAubm90ZSAgeyBmb250LXNpemU6IDE0cHg7IGZpbGw6ICM1YjJhNzU7IH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMDAwIiBoZWlnaHQ9IjI5MCIgZmlsbD0iI2ZlZmVmZSIvPgoKICA8IS0tIHRoZSBzaWduYXR1cmUgZmVlZHMgdGhlIGFkYXB0ZXIgLS0+CiAgPHJlY3QgY2xhc3M9ImRhdGEiIHg9IjEyNSIgeT0iMTgiIHdpZHRoPSIxNTAiIGhlaWdodD0iNDQiIHJ4PSIyMiIvPgogIDx0ZXh0IGNsYXNzPSJuYW1lIiB4PSIyMDAiIHk9IjM4IiBzdHlsZT0iZm9udC1zaXplOjEzcHgiPnNpZ25hdHVyZTwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iMjAwIiB5PSI1NCI+VHJpYWdlRW1haWw8L3RleHQ+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gMjAwIDYyIFYgOTkiLz4KCiAgPCEtLSBpbnB1dHMgLS0+CiAgPHJlY3QgY2xhc3M9ImRhdGEiIHg9IjE0IiB5PSIxMDQiIHdpZHRoPSI5MiIgaGVpZ2h0PSI1MiIgcng9IjI2Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9IjYwIiB5PSIxMjgiIHN0eWxlPSJmb250LXNpemU6MTNweCI+aW5wdXRzPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJraW5kIiB4PSI2MCIgeT0iMTQ0Ij50aGUgZW1haWw8L3RleHQ+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gMTA2IDEzMCBIIDEzOSIvPgoKICA8IS0tIGFkYXB0ZXI6IGZvcm1hdCAtLT4KICA8cmVjdCBjbGFzcz0iY29kZSIgeD0iMTQwIiB5PSIxMDAiIHdpZHRoPSIxMjAiIGhlaWdodD0iNjAiIHJ4PSI4Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9IjIwMCIgeT0iMTI2Ij5hZGFwdGVyPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJraW5kIiB4PSIyMDAiIHk9IjE0NSI+d3JpdGVzIHRoZSBwcm9tcHQ8L3RleHQ+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gMjYwIDEzMCBIIDI4OSIvPgoKICA8IS0tIHRoZSB0d28gbWVzc2FnZXMgLS0+CiAgPHJlY3QgY2xhc3M9ImRhdGEiIHg9IjI5MCIgeT0iOTYiIHdpZHRoPSIxNTAiIGhlaWdodD0iMzAiIHJ4PSI2Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9IjM2NSIgeT0iMTE2IiBzdHlsZT0iZm9udC1zaXplOjEzcHgiPnN5c3RlbSBtZXNzYWdlPC90ZXh0PgogIDxyZWN0IGNsYXNzPSJkYXRhIiB4PSIyOTAiIHk9IjEzNCIgd2lkdGg9IjE1MCIgaGVpZ2h0PSIzMCIgcng9IjYiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iMzY1IiB5PSIxNTQiIHN0eWxlPSJmb250LXNpemU6MTNweCI+dXNlciBtZXNzYWdlPC90ZXh0PgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDQ0MCAxMzAgSCA0NjkiLz4KCiAgPCEtLSB0aGUgbW9kZWwgLS0+CiAgPHJlY3QgY2xhc3M9InByZWQiIHg9IjQ3MCIgeT0iMTAwIiB3aWR0aD0iMTIwIiBoZWlnaHQ9IjYwIiByeD0iOCIvPgogIDx0ZXh0IGNsYXNzPSJuYW1lIiB4PSI1MzAiIHk9IjEyNiI+bW9kZWw8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjUzMCIgeT0iMTQ1Ij5ncHQtNC4xLW5hbm88L3RleHQ+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gNTkwIDEzMCBIIDYxOSIvPgoKICA8IS0tIHRoZSByZXNwb25zZSAtLT4KICA8cmVjdCBjbGFzcz0iZGF0YSIgeD0iNjIwIiB5PSIxMDQiIHdpZHRoPSIxMTAiIGhlaWdodD0iNTIiIHJ4PSI2Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9IjY3NSIgeT0iMTI4IiBzdHlsZT0iZm9udC1zaXplOjEzcHgiPnJlc3BvbnNlPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJraW5kIiB4PSI2NzUiIHk9IjE0NCI+cmF3IHRleHQ8L3RleHQ+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gNzMwIDEzMCBIIDc1OSIvPgoKICA8IS0tIGFkYXB0ZXI6IHBhcnNlIC0tPgogIDxyZWN0IGNsYXNzPSJjb2RlIiB4PSI3NjAiIHk9IjEwMCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSI2MCIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iODIwIiB5PSIxMjYiPmFkYXB0ZXI8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjgyMCIgeT0iMTQ1Ij5yZWFkcyB0aGUgZmllbGRzPC90ZXh0PgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDg4MCAxMzAgSCA4OTkiLz4KCiAgPCEtLSBvdXRwdXRzIC0tPgogIDxyZWN0IGNsYXNzPSJkYXRhIiB4PSI5MDAiIHk9IjEwMCIgd2lkdGg9IjkwIiBoZWlnaHQ9IjYwIiByeD0iMjYiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iOTQ1IiB5PSIxMjQiIHN0eWxlPSJmb250LXNpemU6MTNweCI+b3V0cHV0czwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iOTQ1IiB5PSIxMzkiPmNhdGVnb3J5PC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJraW5kIiB4PSI5NDUiIHk9IjE1MiI+dXJnZW5jeTwvdGV4dD4KCiAgPCEtLSB3aGF0IHRoZSBoaXN0b3J5IGtlZXBzIC0tPgogIDxwYXRoIGNsYXNzPSJrZWVwIiBkPSJNIDI5MCAxODAgViAxOTYgSCA3MzAgViAxODAiLz4KICA8cGF0aCBjbGFzcz0ia2VlcCIgZD0iTSA1MTAgMTk2IFYgMjE2Ii8+CiAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iMjk2IiBjeT0iMjQwIiByPSIxMiIvPgogIDx0ZXh0IGNsYXNzPSJudW0iIHg9IjI5NiIgeT0iMjQ0LjUiPjE8L3RleHQ+CiAgPHRleHQgY2xhc3M9Im5vdGUiIHg9IjMxOCIgeT0iMjM4Ij5UaGUgZ2xvYmFsIGhpc3Rvcnkga2VlcHMgdGhlc2UgdGhyZWUgcGllY2VzIG9mIHRleHQgZm9yIGV2ZXJ5IGNhbGwuPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJub3RlIiB4PSIzMTgiIHk9IjI1OCI+ZHNweS5pbnNwZWN0X2hpc3RvcnkgcHJpbnRzIHRoZW0uPC90ZXh0PgoKICA8IS0tIGxlZ2VuZCAtLT4KICA8cmVjdCBjbGFzcz0icHJlZCIgeD0iMjAiIHk9IjI2MiIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiByeD0iMyIvPgogIDx0ZXh0IHg9IjQ0IiB5PSIyNzUiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMzMzMiPnRoZSBtb2RlbDwvdGV4dD4KICA8cmVjdCBjbGFzcz0iY29kZSIgeD0iMTIwIiB5PSIyNjIiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgcng9IjMiLz4KICA8dGV4dCB4PSIxNDQiIHk9IjI3NSIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzMyI+cGxhaW4gUHl0aG9uPC90ZXh0PgogIDxyZWN0IGNsYXNzPSJkYXRhIiB4PSIyMzAiIHk9IjI2MiIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiByeD0iNCIvPgogIDx0ZXh0IHg9IjI1NCIgeT0iMjc1IiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzMzIj5kYXRhPC90ZXh0Pgo8L3N2Zz4K" alt="Block diagram of one model call. The signature and the inputs go to the adapter, which writes the prompt as a system message and a user message. The model reads both and writes a response as raw text. The adapter reads the fields from the response and returns the outputs. A bracket under the system message, the user message, and the response says that the global history keeps these three pieces of text for every call, and that dspy.inspect_history prints them." />
+<figcaption aria-hidden="true">Block diagram of one model call. The
+signature and the inputs go to the adapter, which writes the prompt as a
+system message and a user message. The model reads both and writes a
+response as raw text. The adapter reads the fields from the response and
+returns the outputs. A bracket under the system message, the user
+message, and the response says that the global history keeps these three
+pieces of text for every call, and that dspy.inspect_history prints
+them.</figcaption>
+</figure>
+<p>Read it from left to right. The adapter takes the signature and the
+inputs, and it writes the prompt. The prompt has two parts, a system
+message and a user message. The model reads both and writes a response.
+The adapter then reads the output fields from the response.</p>
+<p>Our code sees only the two ends: the inputs and the outputs. The
+three boxes over the bracket are the text in the middle. That text is
+what the global history keeps, and what <code>inspect_history</code>
+prints. The script cuts each line at 84 columns.</p>
+<p>The first of the three is the <strong>system message</strong>. The
+adapter writes it from the signature. It names the input fields and the
+output fields, shows the format, and ends with the instructions:</p>
 <pre><code>System message:
 
 Your input fields are:
@@ -964,9 +878,13 @@ new:</p>
 call. The total then travels with the result: <code>pred</code> is the
 prediction that the program returns, and
 <code>pred.get_lm_usage()</code> reads the total from it.</p>
-<p>The script turns the cache off for this run. §1 said that a cached
-call makes no model call. A call that DSPy does not make has no usage,
-as we will see below.</p>
+<p>One more thing matters for this run: the cache. The
+<strong>cache</strong> is DSPy’s store of past model calls. When a
+program sends a prompt that the cache holds, DSPy returns the stored
+output and calls no model. A call that DSPy does not make has no usage.
+So the script turns the cache off, and every call in this run is a real
+call. The replies are new samples, and the numbers differ a little on
+every run.</p>
 <h3 id="what-comes-out-1">What comes out</h3>
 <p><code>get_lm_usage()</code> returns a dictionary with one entry for
 each model. For the charged-twice email it looks like this, with the
@@ -1022,7 +940,22 @@ output and calls no model.</p>
 --- the last call of the cached run, in the history ---
   usage : {}
   cost  : 0.0001364</code></pre>
-<p>Now the two methods disagree.</p>
+<p>Now the two methods disagree. This diagram shows why:</p>
+<figure>
+<img role="img" aria-label="Two rows compare a real call and a cache hit. In a real call, the prompt goes to the model, the model returns a response with its token count, get_lm_usage adds the tokens of the call, and the global history gets an entry with the usage and the price of this call. In a cache hit, the prompt goes to the cache, no model is called, the cache returns the stored response from the first call, get_lm_usage adds nothing, and the global history gets an entry with empty usage and the price of the first call." src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDMwMCIgd2lkdGg9IjEwMDAiIGhlaWdodD0iMzAwIiBmb250LWZhbWlseT0iSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiI+CiAgPHRpdGxlPkEgcmVhbCBjYWxsIGFuZCBhIGNhY2hlIGhpdDogd2hhdCBlYWNoIG9uZSBhZGRzIHRvIHRoZSB1c2FnZSBhbmQgdG8gdGhlIGdsb2JhbCBoaXN0b3J5PC90aXRsZT4KICA8ZGVmcz4KICAgIDxtYXJrZXIgaWQ9ImFycm93IiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkiIHJlZlk9IjUiIG1hcmtlcldpZHRoPSI3IiBtYXJrZXJIZWlnaHQ9IjciIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj4KICAgICAgPHBhdGggZD0iTSAwIDAgTCAxMCA1IEwgMCAxMCB6IiBmaWxsPSIjNTU1Ii8+CiAgICA8L21hcmtlcj4KICAgIDxzdHlsZT4KICAgICAgLnByZWQgIHsgZmlsbDogI2Q5ZjNmMDsgc3Ryb2tlOiAjMmE5ZDhmOyBzdHJva2Utd2lkdGg6IDI7IH0KICAgICAgLmNvZGUgIHsgZmlsbDogI2YwZjBmMDsgc3Ryb2tlOiAjODg4OyBzdHJva2Utd2lkdGg6IDI7IH0KICAgICAgLmRhdGEgIHsgZmlsbDogI2ZmZjsgc3Ryb2tlOiAjNTU1OyBzdHJva2Utd2lkdGg6IDEuNTsgfQogICAgICAucmVzICAgeyBmaWxsOiAjZjZlZmZhOyBzdHJva2U6ICM4ZTQ0YWQ7IHN0cm9rZS13aWR0aDogMS44OyB9CiAgICAgIC5uYW1lICB7IGZvbnQtc2l6ZTogMTVweDsgZm9udC13ZWlnaHQ6IGJvbGQ7IGZpbGw6ICMyMjI7IHRleHQtYW5jaG9yOiBtaWRkbGU7IH0KICAgICAgLmtpbmQgIHsgZm9udC1zaXplOiAxMnB4OyBmaWxsOiAjNTU1OyB0ZXh0LWFuY2hvcjogbWlkZGxlOyB9CiAgICAgIC5yb3cgICB7IGZvbnQtc2l6ZTogMTVweDsgZm9udC13ZWlnaHQ6IGJvbGQ7IGZpbGw6ICMyMjI7IH0KICAgICAgLnN1YiAgIHsgZm9udC1zaXplOiAxMnB4OyBmaWxsOiAjNTU1OyB9CiAgICAgIC5oZWFkICB7IGZvbnQtc2l6ZTogMTNweDsgZm9udC13ZWlnaHQ6IGJvbGQ7IGZpbGw6ICM4ZTQ0YWQ7IHRleHQtYW5jaG9yOiBtaWRkbGU7IH0KICAgICAgLnZhbCAgIHsgZm9udC1zaXplOiAxNHB4OyBmaWxsOiAjMjIyOyB0ZXh0LWFuY2hvcjogbWlkZGxlOyB9CiAgICAgIC5mbG93ICB7IGZpbGw6IG5vbmU7IHN0cm9rZTogIzU1NTsgc3Ryb2tlLXdpZHRoOiAxLjY7IG1hcmtlci1lbmQ6IHVybCgjYXJyb3cpOyB9CiAgICAgIC5zZXAgICB7IHN0cm9rZTogI2NjYzsgc3Ryb2tlLXdpZHRoOiAxOyBzdHJva2UtZGFzaGFycmF5OiA1IDQ7IH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMDAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI2ZlZmVmZSIvPgoKICA8IS0tIGNvbHVtbiBoZWFkcyAtLT4KICA8dGV4dCBjbGFzcz0iaGVhZCIgeD0iNjcwIiB5PSIzMCI+d2hhdCBnZXRfbG1fdXNhZ2UoKSBhZGRzPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJoZWFkIiB4PSI4ODAiIHk9IjMwIj50aGUgZW50cnkgaW4gdGhlIGdsb2JhbCBoaXN0b3J5PC90ZXh0PgoKICA8IS0tIHJvdyAxOiBhIHJlYWwgY2FsbCAtLT4KICA8dGV4dCBjbGFzcz0icm93IiB4PSIyMCIgeT0iODgiPkEgcmVhbCBjYWxsPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJzdWIiIHg9IjIwIiB5PSIxMDYiPnRoZSBjYWNoZSBpcyBvZmYsIG9yIHRoZTwvdGV4dD4KICA8dGV4dCBjbGFzcz0ic3ViIiB4PSIyMCIgeT0iMTIxIj5wcm9tcHQgaXMgbmV3PC90ZXh0PgoKICA8cmVjdCBjbGFzcz0iZGF0YSIgeD0iMTgwIiB5PSI3MCIgd2lkdGg9IjkwIiBoZWlnaHQ9IjUwIiByeD0iMjUiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iMjI1IiB5PSIxMDAiIHN0eWxlPSJmb250LXNpemU6MTNweCI+cHJvbXB0PC90ZXh0PgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDI3MCA5NSBIIDI5OSIvPgogIDxyZWN0IGNsYXNzPSJwcmVkIiB4PSIzMDAiIHk9IjY1IiB3aWR0aD0iMTEwIiBoZWlnaHQ9IjYwIiByeD0iOCIvPgogIDx0ZXh0IGNsYXNzPSJuYW1lIiB4PSIzNTUiIHk9IjkxIj5tb2RlbDwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iMzU1IiB5PSIxMTAiPnJlYWRzIGFuZCB3cml0ZXM8L3RleHQ+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gNDEwIDk1IEggNDM5Ii8+CiAgPHJlY3QgY2xhc3M9ImRhdGEiIHg9IjQ0MCIgeT0iNjUiIHdpZHRoPSIxMjAiIGhlaWdodD0iNjAiIHJ4PSI2Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9IjUwMCIgeT0iODgiIHN0eWxlPSJmb250LXNpemU6MTNweCI+cmVzcG9uc2U8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjUwMCIgeT0iMTA0Ij53aXRoIGl0cyB0b2tlbjwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iNTAwIiB5PSIxMTgiPmNvdW50PC90ZXh0PgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDU2MCA5NSBIIDU3OSIvPgoKICA8cmVjdCBjbGFzcz0icmVzIiB4PSI1ODAiIHk9IjY1IiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjYwIiByeD0iOCIvPgogIDx0ZXh0IGNsYXNzPSJ2YWwiIHg9IjY3MCIgeT0iOTEiPnRoZSB0b2tlbnMgb2YgdGhlIGNhbGw8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjY3MCIgeT0iMTEwIj50b2tlbnMgaW4sIHRva2VucyBvdXQ8L3RleHQ+CiAgPHJlY3QgY2xhc3M9InJlcyIgeD0iNzkwIiB5PSI2NSIgd2lkdGg9IjE4MCIgaGVpZ2h0PSI2MCIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0idmFsIiB4PSI4ODAiIHk9IjkxIj51c2FnZSBhbmQgY29zdDwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iODgwIiB5PSIxMTAiPnRoZSBwcmljZSBvZiB0aGlzIGNhbGw8L3RleHQ+CgogIDxsaW5lIGNsYXNzPSJzZXAiIHgxPSIyMCIgeTE9IjE1MCIgeDI9Ijk4MCIgeTI9IjE1MCIvPgoKICA8IS0tIHJvdyAyOiBhIGNhY2hlIGhpdCAtLT4KICA8dGV4dCBjbGFzcz0icm93IiB4PSIyMCIgeT0iMTk4Ij5BIGNhY2hlIGhpdDwvdGV4dD4KICA8dGV4dCBjbGFzcz0ic3ViIiB4PSIyMCIgeT0iMjE2Ij50aGUgY2FjaGUgaXMgb24sIGFuZCBpdDwvdGV4dD4KICA8dGV4dCBjbGFzcz0ic3ViIiB4PSIyMCIgeT0iMjMxIj5ob2xkcyB0aGlzIHByb21wdDwvdGV4dD4KCiAgPHJlY3QgY2xhc3M9ImRhdGEiIHg9IjE4MCIgeT0iMTgwIiB3aWR0aD0iOTAiIGhlaWdodD0iNTAiIHJ4PSIyNSIvPgogIDx0ZXh0IGNsYXNzPSJuYW1lIiB4PSIyMjUiIHk9IjIxMCIgc3R5bGU9ImZvbnQtc2l6ZToxM3B4Ij5wcm9tcHQ8L3RleHQ+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gMjcwIDIwNSBIIDI5OSIvPgogIDxyZWN0IGNsYXNzPSJjb2RlIiB4PSIzMDAiIHk9IjE3NSIgd2lkdGg9IjExMCIgaGVpZ2h0PSI2MCIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iMzU1IiB5PSIyMDEiPmNhY2hlPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJraW5kIiB4PSIzNTUiIHk9IjIyMCI+bm8gbW9kZWwgY2FsbDwvdGV4dD4KICA8cGF0aCBjbGFzcz0iZmxvdyIgZD0iTSA0MTAgMjA1IEggNDM5Ii8+CiAgPHJlY3QgY2xhc3M9ImRhdGEiIHg9IjQ0MCIgeT0iMTc1IiB3aWR0aD0iMTIwIiBoZWlnaHQ9IjYwIiByeD0iNiIvPgogIDx0ZXh0IGNsYXNzPSJuYW1lIiB4PSI1MDAiIHk9IjE5OCIgc3R5bGU9ImZvbnQtc2l6ZToxM3B4Ij5zdG9yZWQgcmVzcG9uc2U8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjUwMCIgeT0iMjE0Ij5mcm9tIHRoZSBmaXJzdDwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iNTAwIiB5PSIyMjgiPmNhbGw8L3RleHQ+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gNTYwIDIwNSBIIDU3OSIvPgoKICA8cmVjdCBjbGFzcz0icmVzIiB4PSI1ODAiIHk9IjE3NSIgd2lkdGg9IjE4MCIgaGVpZ2h0PSI2MCIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0idmFsIiB4PSI2NzAiIHk9IjIwMSI+bm90aGluZzwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iNjcwIiB5PSIyMjAiPnRoaXMgcnVuIG1hZGUgbm8gY2FsbDwvdGV4dD4KICA8cmVjdCBjbGFzcz0icmVzIiB4PSI3OTAiIHk9IjE3NSIgd2lkdGg9IjE4MCIgaGVpZ2h0PSI2MCIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0idmFsIiB4PSI4ODAiIHk9IjIwMSI+ZW1wdHkgdXNhZ2UsIG9sZCBjb3N0PC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJraW5kIiB4PSI4ODAiIHk9IjIyMCI+dGhlIHByaWNlIG9mIHRoZSBmaXJzdCBjYWxsPC90ZXh0PgoKICA8IS0tIGxlZ2VuZCAtLT4KICA8cmVjdCBjbGFzcz0icHJlZCIgeD0iMjAiIHk9IjI3MCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiByeD0iMyIvPgogIDx0ZXh0IHg9IjQ0IiB5PSIyODMiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMzMzMiPnRoZSBtb2RlbDwvdGV4dD4KICA8cmVjdCBjbGFzcz0iY29kZSIgeD0iMTIwIiB5PSIyNzAiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgcng9IjMiLz4KICA8dGV4dCB4PSIxNDQiIHk9IjI4MyIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzMyI+cGxhaW4gUHl0aG9uPC90ZXh0PgogIDxyZWN0IGNsYXNzPSJkYXRhIiB4PSIyMzAiIHk9IjI3MCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiByeD0iNCIvPgogIDx0ZXh0IHg9IjI1NCIgeT0iMjgzIiBmb250LXNpemU9IjEyIiBmaWxsPSIjMzMzIj5kYXRhPC90ZXh0PgogIDxyZWN0IGNsYXNzPSJyZXMiIHg9IjMwMCIgeT0iMjcwIiB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHJ4PSIzIi8+CiAgPHRleHQgeD0iMzI0IiB5PSIyODMiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMzMzMiPndoYXQgYSB0cmFja2VyIHJlYWRzPC90ZXh0Pgo8L3N2Zz4K" alt="Two rows compare a real call and a cache hit. In a real call, the prompt goes to the model, the model returns a response with its token count, get_lm_usage adds the tokens of the call, and the global history gets an entry with the usage and the price of this call. In a cache hit, the prompt goes to the cache, no model is called, the cache returns the stored response from the first call, get_lm_usage adds nothing, and the global history gets an entry with empty usage and the price of the first call." />
+<figcaption aria-hidden="true">Two rows compare a real call and a cache
+hit. In a real call, the prompt goes to the model, the model returns a
+response with its token count, get_lm_usage adds the tokens of the call,
+and the global history gets an entry with the usage and the price of
+this call. In a cache hit, the prompt goes to the cache, no model is
+called, the cache returns the stored response from the first call,
+get_lm_usage adds nothing, and the global history gets an entry with
+empty usage and the price of the first call.</figcaption>
+</figure>
+<p>The top row is the first run of this section. The prompt went to the
+model, and the response came back with its token count. The bottom row
+is this run. The prompt went to the cache, and no model ran. The two
+purple columns are what our two methods read.</p>
 <p><code>get_lm_usage()</code> returns an empty dictionary. DSPy adds no
 usage for a call that it did not make. The run cost nothing, and the
 table says so.</p>
@@ -1058,10 +991,23 @@ and cost $0.00360.</p>
 </table>
 <p>In production the first question matters. If the program answers the
 same email twice, you pay for one run.</p>
-<h3 id="a-wider-look-six-emails">A wider look: six emails</h3>
-<p>One email is one sample. The script then runs the six test emails,
-the same six that Sessions 7 to 9 measured every program on. The cache
-is off, so every call is real.</p>
+<h3 id="a-wider-look-what-the-program-costs-for-each-email">A wider
+look: what the program costs for each email</h3>
+<p>So far we have the cost of one email in one run. That number does not
+answer the questions that an owner of the program asks:</p>
+<ul>
+<li><strong>What will the bill be?</strong> The bill is the cost of one
+email times the number of emails. For that, we need a typical cost, and
+one email is not typical of all emails.</li>
+<li><strong>Which part of the program takes the money?</strong> Session
+9 added the loop, with its judge and its hint writer. Session 9 said
+that the loop costs money on every email, and it did not say how much.
+If we want to make the program cheaper, we need to know where to
+look.</li>
+</ul>
+<p>To answer both, the script runs more emails. It uses the six test
+emails, the same six that Sessions 7 to 9 measured every program on. The
+cache is off, so every call is real.</p>
 <p>Each row is one email. The first four columns are tokens: in and out
 for the task model (nano), then in and out for the larger model
 (mini).</p>
@@ -1081,7 +1027,10 @@ a new run with new replies.</p>
 <p>The cost of one email ranges from $0.0017 to $0.0039. The first two
 emails used about twice the tokens of the others. The count does not say
 how many attempts each email took.</p>
-<p>The last line is the main result. The larger model takes 89% of the
+<p>Now the two questions have answers.</p>
+<p>The bill: the mean is $0.00261 for one email, so 1,000 emails cost
+about $2.61.</p>
+<p>The part that takes the money: the larger model takes 89% of the
 cost. The task model writes every label and every reply, and it takes
 11%. Session 9 said that a reward function costs money on every email.
 This is the amount: the judge and the hint writer cost eight times as
@@ -1337,8 +1286,8 @@ and the program sends it.</p>
 <p>The last block counts the model calls for each model: four for the
 task model and six for the larger model. Together they are the ten calls
 of §2.</p>
-<h3 id="a-wider-look-six-emails-three-runs">A wider look: six emails,
-three runs</h3>
+<h3 id="a-wider-look-is-the-callback-correct">A wider look: is the
+callback correct?</h3>
 <p>One email shows that the callback works. Is it correct? We can check
 it against a number that we already have.</p>
 <p>Session 9 §6 measured the calls that one email needs: the attempts,
@@ -1622,7 +1571,7 @@ events as our <code>InboxCallback</code> of §4, and it writes a span for
 each one. It also turns on <code>track_usage</code>, the setting of §3.
 So this one line uses the mechanisms of both earlier sections.</p>
 <p>The program is the observed inbox of §5 with the loop. The cache is
-off, so this is a new run.</p>
+off, as in §3, so this is a new run with real calls and real times.</p>
 <h3 id="what-comes-out-2">What comes out</h3>
 <p>A trace is made to be read in a web page. This command starts the
 page:</p>
@@ -2115,6 +2064,11 @@ would build differently now.</p>
 usage fields, and the agent modules. Sessions 8, 9, and 10 are pinned to
 3.3.0. We will port the grounded inbox and measure what changes.</p>
 <h3 id="action-items">Action Items</h3>
+<p>Three scripts replay Session 9’s calls from the cache and cost
+nothing: <code>inspect-history.py</code>, <code>callback.py</code>, and
+<code>observe-search.py</code>. The other three make real calls.
+<code>code/run-live.sh</code> runs those three, with about 100 model
+calls for about 3 cents.</p>
 <ol type="1">
 <li>Run <code>code/inspect-history.py</code>. Find call 3 in the full
 text of <code>dspy.inspect_history(n=20)</code>. Say which input field

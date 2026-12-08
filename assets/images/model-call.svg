@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 290" width="1000" height="290" font-family="Helvetica, Arial, sans-serif">
+  <title>One model call, and the three pieces of text that the global history keeps</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#555"/>
+    </marker>
+    <style>
+      .pred  { fill: #d9f3f0; stroke: #2a9d8f; stroke-width: 2; }
+      .code  { fill: #f0f0f0; stroke: #888; stroke-width: 2; }
+      .data  { fill: #fff; stroke: #555; stroke-width: 1.5; }
+      .name  { font-size: 15px; font-weight: bold; fill: #222; text-anchor: middle; }
+      .kind  { font-size: 12px; fill: #555; text-anchor: middle; }
+      .flow  { fill: none; stroke: #555; stroke-width: 1.6; marker-end: url(#arrow); }
+      .keep  { fill: none; stroke: #8e44ad; stroke-width: 2.2; }
+      .dot   { fill: #8e44ad; stroke: #fff; stroke-width: 1.5; }
+      .num   { font-size: 13px; font-weight: bold; fill: #fff; text-anchor: middle; }
+      .note  { font-size: 14px; fill: #5b2a75; }
+    </style>
+  </defs>
+  <rect x="0" y="0" width="1000" height="290" fill="#fefefe"/>
+
+  <!-- the signature feeds the adapter -->
+  <rect class="data" x="125" y="18" width="150" height="44" rx="22"/>
+  <text class="name" x="200" y="38" style="font-size:13px">signature</text>
+  <text class="kind" x="200" y="54">TriageEmail</text>
+  <path class="flow" d="M 200 62 V 99"/>
+
+  <!-- inputs -->
+  <rect class="data" x="14" y="104" width="92" height="52" rx="26"/>
+  <text class="name" x="60" y="128" style="font-size:13px">inputs</text>
+  <text class="kind" x="60" y="144">the email</text>
+  <path class="flow" d="M 106 130 H 139"/>
+
+  <!-- adapter: format -->
+  <rect class="code" x="140" y="100" width="120" height="60" rx="8"/>
+  <text class="name" x="200" y="126">adapter</text>
+  <text class="kind" x="200" y="145">writes the prompt</text>
+  <path class="flow" d="M 260 130 H 289"/>
+
+  <!-- the two messages -->
+  <rect class="data" x="290" y="96" width="150" height="30" rx="6"/>
+  <text class="name" x="365" y="116" style="font-size:13px">system message</text>
+  <rect class="data" x="290" y="134" width="150" height="30" rx="6"/>
+  <text class="name" x="365" y="154" style="font-size:13px">user message</text>
+  <path class="flow" d="M 440 130 H 469"/>
+
+  <!-- the model -->
+  <rect class="pred" x="470" y="100" width="120" height="60" rx="8"/>
+  <text class="name" x="530" y="126">model</text>
+  <text class="kind" x="530" y="145">gpt-4.1-nano</text>
+  <path class="flow" d="M 590 130 H 619"/>
+
+  <!-- the response -->
+  <rect class="data" x="620" y="104" width="110" height="52" rx="6"/>
+  <text class="name" x="675" y="128" style="font-size:13px">response</text>
+  <text class="kind" x="675" y="144">raw text</text>
+  <path class="flow" d="M 730 130 H 759"/>
+
+  <!-- adapter: parse -->
+  <rect class="code" x="760" y="100" width="120" height="60" rx="8"/>
+  <text class="name" x="820" y="126">adapter</text>
+  <text class="kind" x="820" y="145">reads the fields</text>
+  <path class="flow" d="M 880 130 H 899"/>
+
+  <!-- outputs -->
+  <rect class="data" x="900" y="100" width="90" height="60" rx="26"/>
+  <text class="name" x="945" y="124" style="font-size:13px">outputs</text>
+  <text class="kind" x="945" y="139">category</text>
+  <text class="kind" x="945" y="152">urgency</text>
+
+  <!-- what the history keeps -->
+  <path class="keep" d="M 290 180 V 196 H 730 V 180"/>
+  <path class="keep" d="M 510 196 V 216"/>
+  <circle class="dot" cx="296" cy="240" r="12"/>
+  <text class="num" x="296" y="244.5">1</text>
+  <text class="note" x="318" y="238">The global history keeps these three pieces of text for every call.</text>
+  <text class="note" x="318" y="258">dspy.inspect_history prints them.</text>
+
+  <!-- legend -->
+  <rect class="pred" x="20" y="262" width="16" height="16" rx="3"/>
+  <text x="44" y="275" font-size="12" fill="#333">the model</text>
+  <rect class="code" x="120" y="262" width="16" height="16" rx="3"/>
+  <text x="144" y="275" font-size="12" fill="#333">plain Python</text>
+  <rect class="data" x="230" y="262" width="16" height="16" rx="4"/>
+  <text x="254" y="275" font-size="12" fill="#333">data</text>
+</svg>

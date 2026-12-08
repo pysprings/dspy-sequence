@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300" font-family="Helvetica, Arial, sans-serif">
+  <title>A real call and a cache hit: what each one adds to the usage and to the global history</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#555"/>
+    </marker>
+    <style>
+      .pred  { fill: #d9f3f0; stroke: #2a9d8f; stroke-width: 2; }
+      .code  { fill: #f0f0f0; stroke: #888; stroke-width: 2; }
+      .data  { fill: #fff; stroke: #555; stroke-width: 1.5; }
+      .res   { fill: #f6effa; stroke: #8e44ad; stroke-width: 1.8; }
+      .name  { font-size: 15px; font-weight: bold; fill: #222; text-anchor: middle; }
+      .kind  { font-size: 12px; fill: #555; text-anchor: middle; }
+      .row   { font-size: 15px; font-weight: bold; fill: #222; }
+      .sub   { font-size: 12px; fill: #555; }
+      .head  { font-size: 13px; font-weight: bold; fill: #8e44ad; text-anchor: middle; }
+      .val   { font-size: 14px; fill: #222; text-anchor: middle; }
+      .flow  { fill: none; stroke: #555; stroke-width: 1.6; marker-end: url(#arrow); }
+      .sep   { stroke: #ccc; stroke-width: 1; stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+  <rect x="0" y="0" width="1000" height="300" fill="#fefefe"/>
+
+  <!-- column heads -->
+  <text class="head" x="670" y="30">what get_lm_usage() adds</text>
+  <text class="head" x="880" y="30">the entry in the global history</text>
+
+  <!-- row 1: a real call -->
+  <text class="row" x="20" y="88">A real call</text>
+  <text class="sub" x="20" y="106">the cache is off, or the</text>
+  <text class="sub" x="20" y="121">prompt is new</text>
+
+  <rect class="data" x="180" y="70" width="90" height="50" rx="25"/>
+  <text class="name" x="225" y="100" style="font-size:13px">prompt</text>
+  <path class="flow" d="M 270 95 H 299"/>
+  <rect class="pred" x="300" y="65" width="110" height="60" rx="8"/>
+  <text class="name" x="355" y="91">model</text>
+  <text class="kind" x="355" y="110">reads and writes</text>
+  <path class="flow" d="M 410 95 H 439"/>
+  <rect class="data" x="440" y="65" width="120" height="60" rx="6"/>
+  <text class="name" x="500" y="88" style="font-size:13px">response</text>
+  <text class="kind" x="500" y="104">with its token</text>
+  <text class="kind" x="500" y="118">count</text>
+  <path class="flow" d="M 560 95 H 579"/>
+
+  <rect class="res" x="580" y="65" width="180" height="60" rx="8"/>
+  <text class="val" x="670" y="91">the tokens of the call</text>
+  <text class="kind" x="670" y="110">tokens in, tokens out</text>
+  <rect class="res" x="790" y="65" width="180" height="60" rx="8"/>
+  <text class="val" x="880" y="91">usage and cost</text>
+  <text class="kind" x="880" y="110">the price of this call</text>
+
+  <line class="sep" x1="20" y1="150" x2="980" y2="150"/>
+
+  <!-- row 2: a cache hit -->
+  <text class="row" x="20" y="198">A cache hit</text>
+  <text class="sub" x="20" y="216">the cache is on, and it</text>
+  <text class="sub" x="20" y="231">holds this prompt</text>
+
+  <rect class="data" x="180" y="180" width="90" height="50" rx="25"/>
+  <text class="name" x="225" y="210" style="font-size:13px">prompt</text>
+  <path class="flow" d="M 270 205 H 299"/>
+  <rect class="code" x="300" y="175" width="110" height="60" rx="8"/>
+  <text class="name" x="355" y="201">cache</text>
+  <text class="kind" x="355" y="220">no model call</text>
+  <path class="flow" d="M 410 205 H 439"/>
+  <rect class="data" x="440" y="175" width="120" height="60" rx="6"/>
+  <text class="name" x="500" y="198" style="font-size:13px">stored response</text>
+  <text class="kind" x="500" y="214">from the first</text>
+  <text class="kind" x="500" y="228">call</text>
+  <path class="flow" d="M 560 205 H 579"/>
+
+  <rect class="res" x="580" y="175" width="180" height="60" rx="8"/>
+  <text class="val" x="670" y="201">nothing</text>
+  <text class="kind" x="670" y="220">this run made no call</text>
+  <rect class="res" x="790" y="175" width="180" height="60" rx="8"/>
+  <text class="val" x="880" y="201">empty usage, old cost</text>
+  <text class="kind" x="880" y="220">the price of the first call</text>
+
+  <!-- legend -->
+  <rect class="pred" x="20" y="270" width="16" height="16" rx="3"/>
+  <text x="44" y="283" font-size="12" fill="#333">the model</text>
+  <rect class="code" x="120" y="270" width="16" height="16" rx="3"/>
+  <text x="144" y="283" font-size="12" fill="#333">plain Python</text>
+  <rect class="data" x="230" y="270" width="16" height="16" rx="4"/>
+  <text x="254" y="283" font-size="12" fill="#333">data</text>
+  <rect class="res" x="300" y="270" width="16" height="16" rx="3"/>
+  <text x="324" y="283" font-size="12" fill="#333">what a tracker reads</text>
+</svg>

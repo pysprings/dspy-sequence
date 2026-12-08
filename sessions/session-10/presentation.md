@@ -180,20 +180,9 @@ Session 9's three questions are here. The cost is point 2. The
 attempts and the hints are point 3. The other points are new.
 
 We take the points in order. Each section adds one tool, and one
-more point becomes visible:
-
-| Point | Where | What we want to see | The tool | Section |
-|---|---|---|---|---|
-| 1 | the model call of `draft` | the prompt and the raw reply | `dspy.inspect_history` | §2 |
-| 2 | every predictor | the tokens that each model uses, and their cost | `track_usage` | §3 |
-| 3 | the `Refine` loop | each attempt, its reward, and its hint | a callback | §4 |
-| 4 | the output of `search` | the passages that came back | `dspy.Tool` and the callback | §5 |
-| 5 | the whole run | every step, in order, with its time | MLflow tracing | §6 |
-| 6 | the reply to the customer | the reply as it forms, piece by piece | `dspy.streamify` | §7 |
-
-The order goes from the simplest tool to the most complete one.
-Point 1 needs one line of code and shows one call. Point 5 needs a
-second package and shows the whole run.
+more point becomes visible. The order goes from the simplest tool to
+the most complete one. Point 1 needs one line of code and shows one
+call. Point 5 needs a second package and shows the whole run.
 
 ### How each section works
 
@@ -220,34 +209,7 @@ moves closer than the last:
 - Stream a reply, and say why a retry loop stops the stream
 - Name four things a tracker does not do
 
-### Versions and numbers
-
-All code and numbers use DSPy 3.3.0, as in Session 9; DSPy 3.5.0
-changes the prompt format and the names of the usage fields, and we
-did not test today's scripts on it.
-
-Today's scripts are of two kinds, and the kind decides how to read
-their numbers:
-
-| Scripts | Model calls | Their numbers |
-|---|---|---|
-| `inspect-history.py`, `callback.py`, `observe-search.py` | none: they replay Session 9's calls from the DSPy cache | the same on every run, and the same as Session 9 |
-| `usage.py`, `stream.py`, `trace.py` | real calls, with the cache off | different on every run, because each reply is a new sample |
-
-The **cache** is DSPy's store of past model calls. When a program
-sends a prompt that the cache holds, DSPy returns the stored output
-and calls no model. Session 9 ran the charged-twice email, so the
-cache holds its ten calls. The first group of scripts reads those
-calls back. That is why the email takes three attempts in §2, §4,
-and §5, exactly as in the sketch above.
-
-The second group turns the cache off. Each run samples new replies,
-so the loop can end sooner or later. In §6 the same email takes two
-attempts.
-
-`code/run-live.sh` runs the second group and saves the output under
-`code/state`. One run of all three makes about 100 model calls and
-costs about 3 cents.
+All code and numbers use DSPy 3.3.0, as in Session 9.
 
 ## 2. Point 1: One Model Call
 
@@ -288,6 +250,11 @@ model write the hints.
 
 The last line is the only new one. It asks for the last 20 calls.
 The global history holds ten, so it prints all ten.
+
+One note on the run. This script makes no new model call. DSPy keeps
+past calls in a cache, and the script reads back the ten calls that
+Session 9 made for this email. So the run is the one in the sketch
+of §1, with three attempts.
 
 ### What comes out
 
@@ -335,9 +302,22 @@ verdicts.
 ### A closer look: the simplest call
 
 Now we read one call in full. Call 1, the `triage` call, is the
-shortest. The script cuts each line at 84 columns.
+shortest. First, here is what happens in any call:
 
-Every call has three parts. The first is the **system message**. The
+![Block diagram of one model call. The signature and the inputs go to the adapter, which writes the prompt as a system message and a user message. The model reads both and writes a response as raw text. The adapter reads the fields from the response and returns the outputs. A bracket under the system message, the user message, and the response says that the global history keeps these three pieces of text for every call, and that dspy.inspect_history prints them.](assets/images/model-call.svg)
+
+Read it from left to right. The adapter takes the signature and the
+inputs, and it writes the prompt. The prompt has two parts, a system
+message and a user message. The model reads both and writes a
+response. The adapter then reads the output fields from the
+response.
+
+Our code sees only the two ends: the inputs and the outputs. The
+three boxes over the bracket are the text in the middle. That text
+is what the global history keeps, and what `inspect_history` prints.
+The script cuts each line at 84 columns.
+
+The first of the three is the **system message**. The
 adapter writes it from the signature. It names the input fields and
 the output fields, shows the format, and ends with the instructions:
 
@@ -531,9 +511,12 @@ total then travels with the result: `pred` is the prediction that
 the program returns, and `pred.get_lm_usage()` reads the total from
 it.
 
-The script turns the cache off for this run. §1 said that a cached
-call makes no model call. A call that DSPy does not make has no
-usage, as we will see below.
+One more thing matters for this run: the cache. The **cache** is
+DSPy's store of past model calls. When a program sends a prompt that
+the cache holds, DSPy returns the stored output and calls no model.
+A call that DSPy does not make has no usage. So the script turns the
+cache off, and every call in this run is a real call. The replies
+are new samples, and the numbers differ a little on every run.
 
 ### What comes out
 
@@ -616,7 +599,14 @@ no model.
   cost  : 0.0001364
 ```
 
-Now the two methods disagree.
+Now the two methods disagree. This diagram shows why:
+
+![Two rows compare a real call and a cache hit. In a real call, the prompt goes to the model, the model returns a response with its token count, get_lm_usage adds the tokens of the call, and the global history gets an entry with the usage and the price of this call. In a cache hit, the prompt goes to the cache, no model is called, the cache returns the stored response from the first call, get_lm_usage adds nothing, and the global history gets an entry with empty usage and the price of the first call.](assets/images/cache-hit-usage.svg)
+
+The top row is the first run of this section. The prompt went to the
+model, and the response came back with its token count. The bottom
+row is this run. The prompt went to the cache, and no model ran. The
+two purple columns are what our two methods read.
 
 `get_lm_usage()` returns an empty dictionary. DSPy adds no usage for
 a call that it did not make. The run cost nothing, and the table
@@ -639,11 +629,23 @@ Both figures are useful, and they answer different questions:
 In production the first question matters. If the program answers
 the same email twice, you pay for one run.
 
-### A wider look: six emails
+### A wider look: what the program costs for each email
 
-One email is one sample. The script then runs the six test emails,
-the same six that Sessions 7 to 9 measured every program on. The
-cache is off, so every call is real.
+So far we have the cost of one email in one run. That number does
+not answer the questions that an owner of the program asks:
+
+- **What will the bill be?** The bill is the cost of one email times
+  the number of emails. For that, we need a typical cost, and one
+  email is not typical of all emails.
+- **Which part of the program takes the money?** Session 9 added the
+  loop, with its judge and its hint writer. Session 9 said that the
+  loop costs money on every email, and it did not say how much. If
+  we want to make the program cheaper, we need to know where to
+  look.
+
+To answer both, the script runs more emails. It uses the six test
+emails, the same six that Sessions 7 to 9 measured every program on.
+The cache is off, so every call is real.
 
 Each row is one email. The first four columns are tokens: in and out
 for the task model (nano), then in and out for the larger model
@@ -670,7 +672,12 @@ The cost of one email ranges from $0.0017 to $0.0039. The first two
 emails used about twice the tokens of the others. The count does not
 say how many attempts each email took.
 
-The last line is the main result. The larger model takes 89% of the
+Now the two questions have answers.
+
+The bill: the mean is $0.00261 for one email, so 1,000 emails cost
+about $2.61.
+
+The part that takes the money: the larger model takes 89% of the
 cost. The task model writes every label and every reply, and it
 takes 11%. Session 9 said that a reward function costs money on
 every email. This is the amount: the judge and the hint writer cost
@@ -937,7 +944,7 @@ The last block counts the model calls for each model: four for the
 task model and six for the larger model. Together they are the ten
 calls of §2.
 
-### A wider look: six emails, three runs
+### A wider look: is the callback correct?
 
 One email shows that the callback works. Is it correct? We can check
 it against a number that we already have.
@@ -1277,7 +1284,7 @@ also turns on `track_usage`, the setting of §3. So this one line
 uses the mechanisms of both earlier sections.
 
 The program is the observed inbox of §5 with the loop. The cache is
-off, so this is a new run.
+off, as in §3, so this is a new run with real calls and real times.
 
 ### What comes out
 
@@ -1750,6 +1757,12 @@ pinned to 3.3.0. We will port the grounded inbox and measure what
 changes.
 
 ### Action Items
+
+Three scripts replay Session 9's calls from the cache and cost
+nothing: `inspect-history.py`, `callback.py`, and
+`observe-search.py`. The other three make real calls.
+`code/run-live.sh` runs those three, with about 100 model calls for
+about 3 cents.
 
 1. Run `code/inspect-history.py`. Find call 3 in the full text of
    `dspy.inspect_history(n=20)`. Say which input field holds the

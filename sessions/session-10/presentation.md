@@ -9,15 +9,15 @@
 
 ![The full DSPy map: a Foundation band (LM, Examples, Signatures), a Core band (Adapters, Modules, Metrics), an Advanced band (Optimizers, Advanced Modules, Assertions), and a Production band (Trackers), connected top to bottom.](assets/images/dspy-architecture.png)
 
-We are at the last box of the map, the Production band.
+We are at the last box of the map: Trackers, in the Production band.
 
 Session 6 gave us a metric. It scores the output of a program after
 the run. Session 9 gave us a reward function. It scores one reply
-inside the run. Both judge the output.
+inside the run. Both score the output.
 
-Today we record the work. A **tracker** is a tool that tells us what
-a program did: which steps ran, what each step received and
-returned, and what each step cost.
+Today we record what the program did. A **tracker** is a tool that
+reports which steps ran, what each step received and returned, and
+what each step cost.
 
 ### The system so far
 
@@ -35,16 +35,28 @@ The program has these parts:
 | `triage` | a predictor that labels the email with a category and an urgency | Session 5 |
 | `extract` | a predictor that writes a one-line ticket, for bug reports only | Session 5 |
 | `search` | a retriever: plain Python that finds three knowledge base passages | Session 8 |
-| `draft` | a predictor that writes the reply from the email, the category, and the passages | Session 8 |
+| `draft` | a predictor, of the kind `ChainOfThought`, that writes the reply from the email, the category, and the passages | Session 8 |
 | reward function | plain Python that scores one reply from 0.0 to 1.0, with a rule and a judge | Session 9 |
-| judge | a predictor inside the reward function that answers two yes/no questions | Session 6 |
+| judge | a predictor inside the reward function that answers two yes/no questions; each answer is a **verdict** | Session 6 |
 | `Refine` | a loop that runs `draft` up to three times and keeps the best reply | Session 9 |
 | hint writer | a hidden predictor in `Refine` that writes a hint after a low reward | Session 9 |
 
 A **predictor** is a step that calls the language model with a
 prompt. The **task model**, `gpt-4.1-nano`, runs `triage`, `extract`,
-and `draft`. The **larger model**, `gpt-4.1-mini`, is the judge and
-writes the hints.
+and `draft`. The **larger model**, `gpt-4.1-mini`, runs the judge
+and the hint writer.
+
+A **redirect** is a reply that tells the customer to email support.
+The customer has already done that. So the rule in the reward
+function gives a redirect a reward of 0.0, and the judge does not
+run.
+
+Two more names come from earlier sessions:
+
+- The **charged-twice email** is our main example: "I was charged
+  twice for my March invoice. Please refund the duplicate."
+- The **test emails** are six of our 36 emails. Sessions 7 to 9
+  measured every program on them.
 
 ### What Session 9 could not see
 
@@ -53,27 +65,27 @@ them, so the code used a workaround for each:
 
 | Fact | The workaround in Session 9 | Its fault |
 |---|---|---|
-| the text of a hint | search the global call history for a phrase from the hint writer's instructions | it breaks when DSPy changes that phrase |
+| the text of a hint | search DSPy's list of past model calls for a phrase from the hint writer's instructions | it breaks when DSPy changes that phrase |
 | the attempts for each email | replace the reward function with a recorder object after `Refine` is built | the swap must come after the build, because `Refine` reads the reward's source code |
-| the cost | add up the `cost` field of every entry in the call history | it counts a cached call at full price, and it cannot split the cost by email |
+| the cost | a function, `spent()`, that adds up the `cost` field of every entry in the same list | it counts a cached call at full price, and it cannot split the cost by email |
 
-By the end of today, all three are gone.
+Today's tools replace all three workarounds.
 
 ### What we want to observe
 
-This diagram is the plan for the session. It shows the program, and
-six numbered markers. Each marker is a place where we want to
-observe the program.
+This diagram is the plan for the session. It shows the program and
+six numbered markers. Each marker shows an **observation point**, a
+place where we want to observe the program.
 
 ![The grounded inbox with its Refine loop. An email goes to triage, extract, and search. Draft writes a reply. The reward function scores it with a rule and then the judge. On a low reward, the hint writer sends a hint back to draft. Six numbered markers show where this session observes the program: 1 at the model call of draft, 2 on every predictor, 3 at the loop, 4 at the output of search, 5 around the whole run, and 6 at the reply to the customer.](assets/images/observation-points.svg)
 
-We take the markers in order. Each section adds one tool, and one
-more marker becomes visible:
+We take the points in order. Each section adds one tool, and one
+more point becomes visible:
 
 | Point | Where | What we want to see | The tool | Section |
 |---|---|---|---|---|
 | 1 | the model call of `draft` | the prompt and the raw reply | `dspy.inspect_history` | §2 |
-| 2 | every predictor | the tokens and the cost of each call | `track_usage` | §3 |
+| 2 | every predictor | the tokens that each model uses, and their cost | `track_usage` | §3 |
 | 3 | the `Refine` loop | each attempt, its reward, and its hint | a callback | §4 |
 | 4 | the output of `search` | the passages that came back | `dspy.Tool` and the callback | §5 |
 | 5 | the whole run | every step, in order, with its time | MLflow tracing | §6 |
@@ -106,13 +118,15 @@ these changes for today's topic:
 
 - **Usage has new field names.** 3.3.0 reports `prompt_tokens` and
   `completion_tokens`. 3.5.0 reports `input_tokens` and
-  `output_tokens`, and its totals already include cached tokens.
+  `output_tokens`. Its totals already include the tokens that the
+  provider read from its own prompt cache.
 - **An unknown cost is `None`.** It is not zero.
 - **Every prompt changes.** The default adapter is `XMLAdapter`, so
   the text that `inspect_history` prints has a different format.
-- **Some routes do not stream pieces.** The guide says that calls
-  through LiteLLM's text and Responses routes can finish inside
-  `streamify` with no pieces.
+- **Some routes do not stream pieces.** DSPy can call a model
+  through a library named LiteLLM. The guide says that LiteLLM's
+  text and Responses routes can finish inside `streamify` with no
+  pieces.
 
 ### How today's numbers were made
 
@@ -140,8 +154,8 @@ We run the charged-twice email through the `Refine` program. Then we
 read what went to the model and what came back.
 
 DSPy keeps every model call of the process in one list. We call it
-the **history**. `dspy.inspect_history(n)` prints the last n calls of
-the history.
+the **global history**. `dspy.inspect_history(n)` prints the last n
+calls of the global history.
 
 ### The code
 
@@ -158,7 +172,8 @@ Session 9 did.
 
 ### The output
 
-The full text of 20 calls does not fit a slide. `code/inspect-history.py`
+The global history holds ten calls, so `n=20` prints all of them.
+The full text does not fit on a slide. `code/inspect-history.py`
 sends the text to a buffer and prints one line for each call:
 
 ```
@@ -182,13 +197,12 @@ which predictor made each call:
 | Calls | Predictor | How we know |
 |---|---|---|
 | 1 | `triage` | it writes `category` |
-| 2, 4, 8 | `draft`, three attempts | `ChainOfThought` writes `reasoning` first |
+| 2, 4, 8 | `draft`, three attempts | `draft` is a `ChainOfThought`, which writes `reasoning` first |
 | 3, 7 | hint writer | it writes `discussion` first |
 | 5, 6, 9, 10 | judge | it writes `verdict` |
 
-Attempt 1 has no judge call after it. The reply told the customer to
-email support, so the rule in the reward function returned 0.0
-before the judge ran.
+Attempt 1 has no judge call after it. The reply was a redirect, so
+the rule in the reward function returned 0.0 before the judge ran.
 
 Here is call 4, the second draft. The script cuts each line at 84
 columns:
@@ -217,9 +231,10 @@ Thank you for reporting the duplicate charge. We are currently reviewing your ac
 [[ ## completed ## ]]
 ```
 
-This is the exact text. Session 4 showed how an adapter turns a
-signature into this format. Session 9 said that a hint arrives as
-one more input field named `hint_`, and here it is.
+This is the text that the model received and returned, with long
+lines cut. Session 4 showed how an adapter turns a signature into
+this format. Session 9 said that a hint arrives as one more input
+field named `hint_`. The output shows that field.
 
 ### Where the calls are kept
 
@@ -246,15 +261,15 @@ all ten calls.
 - **The hint calls are long.** Calls 3 and 7 have more than 11,000
   characters each. They carry the source code of the module and of
   the reward function. A draft has about 3,000.
-- **The history has no names.** We worked out the predictor from the
-  first output field. The history does not say which step made a
-  call.
+- **The global history has no names.** We worked out the predictor
+  from the first output field. The global history does not say which
+  step made a call.
 
 ### What it still does not show
 
 - **The cost.** The text has no token count.
 - **The steps that are not model calls.** `search` ran, and the
-  history has no entry for it.
+  global history has no entry for it.
 - **The run.** The list is flat. Calls from two emails follow each
   other with no line between them.
 
@@ -289,7 +304,8 @@ usage = pred.get_lm_usage()
 ```
 
 A token count is not a cost. `code/common.py` has a price table and
-a function, `dollars(usage)`, that multiplies the two:
+a function, `dollars(usage)`, that multiplies the token counts by
+the prices:
 
 ```python
 PRICES = {                           # dollars for one million tokens: (input, output)
@@ -315,9 +331,10 @@ off, so every call is a real call:
   Session 9's spent() for this run : 0.00214
 ```
 
-One email cost about a fifth of a cent. The price table and Session
-9's `spent()` agree, so the prices in the table are right for this
-run.
+One email cost about a fifth of a cent. The last line is from
+`spent()`, Session 9's function that adds up the `cost` field of the
+global history. It agrees with the price table, so the prices in
+the table are right for this run.
 
 The second run has the cache on, so every call is a cache hit:
 
@@ -338,21 +355,22 @@ The second run has the cache on, so every call is a cache hit:
 On a cache hit, `get_lm_usage()` returns an empty dictionary. DSPy
 adds no usage for a call that it did not make.
 
-The call history differs. Its `cost` field keeps the price of the
-first, real call. Session 9's `spent()` added up that field. So it
-reports $0.00360 for a run that made no call at all. That figure is
-the cost of the stored run from Session 9, which took three
-attempts.
+The global history differs. Its `cost` field keeps the price of the
+first, real call. `spent()` adds up that field. So it reports
+$0.00360 for a run that made no call.
+
+The cache holds the calls that Session 9 made for this email. That
+run took three attempts and cost $0.00360.
 
 Both figures are useful, and they answer different questions:
 
 | Question | Read |
 |---|---|
 | What did this run cost me? | `get_lm_usage()`, which leaves out the cache hits |
-| What does this run cost with an empty cache? | the `cost` field of the history |
+| What does this run cost with an empty cache? | the `cost` field of the global history |
 
-In production the first question matters. A program that answers
-the same email twice pays once.
+In production the first question matters. If the program answers
+the same email twice, you pay for one run.
 
 ### The test result
 
@@ -373,7 +391,8 @@ share of the larger model (judge and hints) : 89%
 
 The cost of one email ranges from $0.0017 to $0.0039. The two most
 expensive emails used about twice the tokens of the others. The
-count does not say why. §4 fills that gap.
+count does not say how many attempts each email took. §4 shows how
+to record every attempt.
 
 The larger model takes 89% of the cost. The task model writes every
 label and every reply, and it takes 11%. Session 9 said that a
@@ -403,18 +422,17 @@ that sends only tokens.
 - **One setting counts every call.** That includes the judge inside
   the reward function and the hidden hint writer.
 - **Usage is split by model.** The larger model does the judging and
-  the hint writing. Session 9 said that it makes about five of the
-  calls for each email, at four times the price for each token.
+  the hint writing. Session 9 said that it makes about five calls
+  for each email, at four times the price for each token.
 - **A count needs a price.** DSPy adds up tokens. The dollars come
   from a price table or from the provider's own `cost` field.
 
-We delete `spent()`. That is the first of the three workarounds.
+We delete `spent()`, the cost workaround.
 
 ### What it still does not show
 
 - **Which attempt used the tokens.** Usage is one total for each
-  model. A reply that took three attempts and a reply that took one
-  have the same shape.
+  model. It does not say if a reply took one attempt or three.
 - **What happened in the loop.** The count does not hold a reply, a
   reward, or a hint.
 
@@ -428,14 +446,15 @@ We record every attempt of the loop: the reply, the judge's
 verdicts, and the hint.
 
 A **callback** is an object with methods that DSPy calls when a step
-starts and when it ends. DSPy sends these events:
+starts and when it ends. Each call of such a method is an **event**,
+and each method is a **handler**. DSPy sends these events:
 
-| Methods | DSPy calls them around |
+| Handlers | DSPy calls them around |
 |---|---|
 | `on_module_start`, `on_module_end` | every module, and every predictor is a module |
 | `on_lm_start`, `on_lm_end` | every model call |
 | `on_tool_start`, `on_tool_end` | every `dspy.Tool` |
-| `on_adapter_format_start`, `on_adapter_parse_start`, and their ends | the adapter's two steps |
+| `on_adapter_format_start`, `on_adapter_parse_start`, and the matching `_end` handlers | the adapter's two steps |
 | `on_evaluate_start`, `on_evaluate_end` | every `dspy.Evaluate` run |
 
 ### The code
@@ -548,7 +567,7 @@ email : I was charged twice for my March invoice. Please refund the duplicate.
 ```
 
 This is Session 9's output for the same email, with no recorder and
-no search through the history.
+no search through the global history.
 
 ### The test result
 
@@ -570,6 +589,8 @@ Session 9 §6, measured with the Recorder and the history search:
 
 The means are the same. The callback replaces both workarounds.
 
+Here is run 1, with one row for each test email:
+
 ```
 --- run 1, each email: what the callback saw of each attempt ---
     attempt 1     attempt 2     attempt 3 | email
@@ -581,13 +602,16 @@ The means are the same. The callback replaces both workarounds.
   reward 0.00   reward 0.00   judge no/no | Just wanted to say the new dashboard lay
 ```
 
+The last two emails did not reach a reward of 1.0 in three attempts.
+`Refine` then keeps the reply with the highest reward.
+
 ### What the callback did not see
 
 Look at the last attempt in each row. It has verdicts and no reward.
 
 The reward function is plain Python. DSPy sends no event when it
-runs, so the callback never receives the number that it returns. The
-callback sees two things near it:
+runs, so the callback never receives the reward. The callback
+receives two related values:
 
 - **The judge's verdicts.** The judge is a predictor, so each of its
   calls is an event.
@@ -610,13 +634,15 @@ code.
 - **The hidden predictor is not hidden from a callback.** The hint
   writer is a module. DSPy reports it like any other.
 - **A callback records what you choose.** This one keeps ten steps
-  and drops the rest. The charged-twice email sends 90 events.
-- **Copy, do not change.** A handler receives the real inputs and
-  outputs of the program. If it changes one, it changes the
-  program's data. `InboxCallback` only reads them.
+  and drops the rest. DSPy sends 90 events for the charged-twice
+  email.
+- **A handler must not change its inputs or outputs.** A handler
+  receives the real inputs and outputs of the program. If it changes
+  one, it changes the program's data. `InboxCallback` only reads
+  them.
 
-We delete the recorder and the history search. Those are the second
-and third workarounds.
+We delete the recorder and the history search. No workaround from
+Session 9 remains.
 
 ### What it still does not show
 
@@ -633,8 +659,8 @@ and third workarounds.
 We make the search visible. First we confirm the gap. Then we repair
 it in two ways.
 
-Session 8 gave this rule: an optimizer changes only predictors. The
-same rule holds for observation: **DSPy reports only the steps that
+Session 8 gave this rule: an optimizer changes only predictors. A
+similar rule holds for observation: **DSPy reports only the steps that
 it runs.** A callback receives events for modules, model calls, and
 tools. `search` is none of these.
 
@@ -742,19 +768,19 @@ judge
 
 ### What it shows
 
-- **Read the passages before you read the reply.** All three
-  passages tell the reader to email support. Session 8 gave this
-  advice, and Session 9 counted the redirects that follow. With the
-  tool, the passages are on record for every email.
+- **Read the passages before you read the reply.** Session 8 gave
+  that rule. All three passages say to email support, and Session 9
+  counted the redirects that such passages cause. With the tool, the
+  passages are on record for every email.
 - **A wrapper makes plain Python visible.** The same repair works
   for any step that you write yourself.
-- **A tool event comes before the result.** The record has the
-  search even when a later step fails.
+- **DSPy sends the tool event before the program returns.** The
+  record has the search even when a later step fails.
 
 ### What it still does not show
 
-- **One view.** We now have text from the history, a token count, and
-  a list of records. Each answers one question.
+- **One view.** We now have text from the global history, a token
+  count, and a list of records. Each answers one question.
 - **Time.** No tool so far says how long a step took.
 
 ## 6. Point 5: The Whole Run
@@ -834,7 +860,7 @@ ObservedInbox.forward             12813 ms    4,554 tokens
 ```
 
 This run is new, so its replies are new samples. The email took two
-attempts here. The stored run of §4 took three.
+attempts here. The cached run of §4 took three.
 
 ### How to read the tree
 
@@ -849,9 +875,9 @@ attempts here. The stored run of §4 took three.
   is the pattern of §4.
 - **The search is in the tree.** `Tool.search_help_center` took 825
   ms. The wrapper of §5 gives it a span. A plain retriever has none.
-- **The time has a shape.** The run took 12.8 seconds. The loop took
-  10.6 of them, and the hint writer alone took 4.2. That one call is
-  a third of the customer's wait.
+- **The loop takes most of the time.** The run took 12.8 seconds.
+  The loop took 10.6 of them, and the hint writer alone took 4.2.
+  That one call is a third of the customer's wait.
 
 MLflow names every predictor `Predict.forward`. To tell `triage`
 from the judge, read the output fields, or open the span in the web
@@ -876,8 +902,8 @@ The token count is correct. It is the total of DSPy's own count for
 the two models: 1,594 and 2,960 make 4,554. MLflow reads it from
 `get_lm_usage()`, the call of §3.
 
-The cost is missing for this reason. MLflow computes a cost from a
-span that has both a model name and a token count. The root span has
+MLflow computes a cost from a span that has both a model name and a
+token count. The root span has
 the tokens and no model. Each `LM.__call__` span has the model and
 no tokens. The MLflow issue tracker has an open report on this,
 issue #27961.
@@ -893,8 +919,9 @@ the money goes. For the money, use §3.
 
 ### What it shows
 
-- **One view replaces three.** A span holds the prompt of §2, the
-  tokens of §3, and the place in the loop of §4.
+- **One view replaces three.** A trace holds the prompt of each
+  call, the token total of the run, and the place of each call in
+  the loop.
 - **The tools share one mechanism.** MLflow's tracer is a callback.
   Any tracer that supports DSPy uses the events that §4 used.
 
@@ -918,7 +945,7 @@ the stream:
 
 | Item | What it is |
 |---|---|
-| `StatusMessage` | a line of text that says what the program does now |
+| `StatusMessage` | a line of text that says what the program is doing |
 | `StreamResponse` | a piece of one output field, as the model writes it |
 | `Prediction` | the final result, which is the last item |
 
@@ -999,8 +1026,8 @@ call. Then the output shows four things:
   `reply` field of `draft`. Plain Python adds the prefix after
   `draft` ends. So the stream and the final reply differ.
 
-This run has no loop, and the reply is a redirect. Nothing checked
-it.
+This run has no loop, so no step checked the reply. The reply is a
+redirect.
 
 ### A cache hit has no pieces
 
@@ -1014,8 +1041,9 @@ The script runs the same program again with the cache on:
 pieces of the reply : 0
 ```
 
-A cached call has no model to write the reply piece by piece. The
-stream sends the status lines and then the whole prediction. Code
+On a cache hit, DSPy returns the stored reply whole. No model
+writes it piece by piece. The stream sends the status lines and
+then the whole prediction. Code
 that reads a stream must handle a stream with no pieces.
 
 ### A retry loop has no pieces
@@ -1043,7 +1071,7 @@ the whole reply. No piece arrived. The cause is in DSPy's code:
 - `Refine` makes a copy of the wrapped module for each attempt.
 - The copies write the replies. No listener follows a copy.
 
-This is a limit of the tools. It is also the correct behaviour.
+This is a limit of the tools. It is also the correct behavior.
 Compare the two replies above. The stream with no loop showed the
 customer a redirect. The loop sent a reply with no redirect, and it
 took eight seconds to do so. With both a stream and a loop, the
@@ -1054,17 +1082,17 @@ So choose one for each step:
 
 | You want | Then |
 |---|---|
-| the customer to read at once | stream the step, and check the reply before you ship: Session 9 §8 moved the hint into the prompt |
+| the customer to read at once | stream the step, and improve the prompt so that the first reply is good; Session 9 §8 did this when it moved the hint into the prompt |
 | the program to check the reply first | use the loop, and show status lines while the customer waits |
 
 ### What it shows
 
-- **A stream is for the reader.** It changes when the customer sees
+- **A stream is for the customer.** It changes when the customer sees
   the reply. It does not change the reply.
 - **Status lines cost little.** Any tool or module can report that
   it has started.
-- **Streaming and checking conflict.** A reply that the customer has
-  read cannot be scored first.
+- **Streaming and checking conflict.** If the program streams a
+  reply, the customer reads it before the program can score it.
 
 ## 8. What the Trackers Do Not Do
 
@@ -1073,10 +1101,10 @@ four limits.
 
 ### Limit 1: a tracker records a fault and does not stop it
 
-The record of §4 shows that attempt 1 sent the customer back to
-support. The record did not stop that reply. Session 9's loop did. A
-tracker tells you about a fault after the fact. To prevent one, you
-need a check inside the program.
+The record of §4 shows that attempt 1 was a redirect. The record did
+not stop that reply. Session 9's loop did. A tracker reports a fault
+after it happens. To prevent one, you need a check inside the
+program.
 
 ### Limit 2: a tracker sees only what DSPy runs
 
@@ -1087,7 +1115,7 @@ function is still invisible, and its repair is an action item.
 
 ### Limit 3: a record holds customer data
 
-The history, the callback's records, and an MLflow trace all hold
+The global history, the callback's records, and an MLflow trace all hold
 the full text of every email and every reply. Our emails are
 fiction. Real ones contain names, invoices, and card details.
 
@@ -1123,17 +1151,17 @@ it, who can read it, and when to delete it.
 
 ### Don't
 
-- **Don't read the cost from a cached run.** Decide first which
-  question you ask: what this run cost, or what a run costs with an
-  empty cache.
+- **Don't read a cost before you choose the question.** Use
+  `get_lm_usage()` for what this run cost. Use the `cost` field of
+  the global history for what a run costs with an empty cache.
 - **Don't change an input or an output in a handler.** The program
   uses the same objects.
 - **Don't stream a step that a loop will check.** The customer reads
   the reply before the check.
-- **Don't trace an optimizer by default.** One `compile` makes
-  hundreds of calls.
-- **Don't store what you would not show.** A record of an email is a
-  copy of the email.
+- **Don't turn on traces for an optimizer unless you need them.**
+  One `compile` makes hundreds of calls.
+- **Don't store customer text without rules for access and
+  deletion.** A record holds the full email.
 
 ## 10. Session Wrap & Next Steps
 
@@ -1143,15 +1171,15 @@ it, who can read it, and when to delete it.
 
 ### Key Takeaways
 
-1. **The prompt is one line away.** `dspy.inspect_history` prints
+1. **One line of code prints the prompt.** `dspy.inspect_history` prints
    the exact text of any call. Use the global history, because
    `Refine` copies the model.
 2. **A cache hit has no usage.** `track_usage` counts the calls that
-   DSPy made. The history's `cost` field counts what the calls cost
-   the first time.
+   DSPy made. The `cost` field of the global history counts what the
+   calls cost the first time.
 3. **A callback gives a call a name.** Ours matched Session 9's
    numbers, 2.5 attempts and 1.5 hints for each email, with no
-   recorder and no search through the history.
+   recorder and no search through the global history.
 4. **DSPy reports only the steps that it runs.** Plain Python is
    invisible until you wrap it. A `dspy.Tool` made the search a
    step, and it did not change the program.
@@ -1168,7 +1196,7 @@ Session 11 is the last session. We go back over the map, from the
 first model call of Session 1 to today's trackers, and we ask what
 we would build differently now.
 
-One topic is ready. DSPy 3.5.0 changed the default adapter, the
+One topic is already set. DSPy 3.5.0 changed the default adapter, the
 usage fields, and the agent modules. Sessions 8, 9, and 10 are
 pinned to 3.3.0. We will port the grounded inbox and measure what
 changes.
@@ -1176,7 +1204,7 @@ changes.
 ### Action Items
 
 1. Run `code/inspect-history.py`. Find call 3 in the full text of
-   `dspy.inspect_history(n=10)`. Say which input field holds the
+   `dspy.inspect_history(n=20)`. Say which input field holds the
    source code of the reward function.
 2. Run `code/usage.py`. Report the dollars for one email with the
    cache off. Then report what `get_lm_usage()` returns for the same
@@ -1187,7 +1215,7 @@ changes.
    check that the hints are the same as before.
 4. Add a cap to `InboxCallback`. Count the model calls for each
    email, and print a warning when one email makes more than ten.
-   Run the six test emails and report which emails pass the cap.
+   Run the six test emails and report which emails exceed the cap.
 5. Run `code/trace.py` and open the trace page with `mlflow ui`.
    Open the hint writer's span and read its inputs. Then change
    `ObservedInbox` to `GroundedInbox` in the script, run it again,

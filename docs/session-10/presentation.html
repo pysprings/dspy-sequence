@@ -393,13 +393,14 @@ Examples, Signatures), a Core band (Adapters, Modules, Metrics), an
 Advanced band (Optimizers, Advanced Modules, Assertions), and a
 Production band (Trackers), connected top to bottom.</figcaption>
 </figure>
-<p>We are at the last box of the map, the Production band.</p>
+<p>We are at the last box of the map: Trackers, in the Production
+band.</p>
 <p>Session 6 gave us a metric. It scores the output of a program after
 the run. Session 9 gave us a reward function. It scores one reply inside
-the run. Both judge the output.</p>
-<p>Today we record the work. A <strong>tracker</strong> is a tool that
-tells us what a program did: which steps ran, what each step received
-and returned, and what each step cost.</p>
+the run. Both score the output.</p>
+<p>Today we record what the program did. A <strong>tracker</strong> is a
+tool that reports which steps ran, what each step received and returned,
+and what each step cost.</p>
 <h3 id="the-system-so-far">The system so far</h3>
 <p>Planbook is a fictional project management product. Its customers
 send email to a support address. Our program reads one such email and
@@ -441,8 +442,8 @@ passages</td>
 </tr>
 <tr>
 <td><code>draft</code></td>
-<td>a predictor that writes the reply from the email, the category, and
-the passages</td>
+<td>a predictor, of the kind <code>ChainOfThought</code>, that writes
+the reply from the email, the category, and the passages</td>
 <td>Session 8</td>
 </tr>
 <tr>
@@ -454,7 +455,7 @@ a judge</td>
 <tr>
 <td>judge</td>
 <td>a predictor inside the reward function that answers two yes/no
-questions</td>
+questions; each answer is a <strong>verdict</strong></td>
 <td>Session 6</td>
 </tr>
 <tr>
@@ -475,8 +476,19 @@ low reward</td>
 with a prompt. The <strong>task model</strong>,
 <code>gpt-4.1-nano</code>, runs <code>triage</code>,
 <code>extract</code>, and <code>draft</code>. The <strong>larger
-model</strong>, <code>gpt-4.1-mini</code>, is the judge and writes the
-hints.</p>
+model</strong>, <code>gpt-4.1-mini</code>, runs the judge and the hint
+writer.</p>
+<p>A <strong>redirect</strong> is a reply that tells the customer to
+email support. The customer has already done that. So the rule in the
+reward function gives a redirect a reward of 0.0, and the judge does not
+run.</p>
+<p>Two more names come from earlier sessions:</p>
+<ul>
+<li>The <strong>charged-twice email</strong> is our main example: “I was
+charged twice for my March invoice. Please refund the duplicate.”</li>
+<li>The <strong>test emails</strong> are six of our 36 emails. Sessions
+7 to 9 measured every program on them.</li>
+</ul>
 <h3 id="what-session-9-could-not-see">What Session 9 could not see</h3>
 <p>Session 9 needed three facts about a run. DSPy returned none of them,
 so the code used a workaround for each:</p>
@@ -496,8 +508,8 @@ so the code used a workaround for each:</p>
 <tbody>
 <tr>
 <td>the text of a hint</td>
-<td>search the global call history for a phrase from the hint writer’s
-instructions</td>
+<td>search DSPy’s list of past model calls for a phrase from the hint
+writer’s instructions</td>
 <td>it breaks when DSPy changes that phrase</td>
 </tr>
 <tr>
@@ -509,18 +521,18 @@ reads the reward’s source code</td>
 </tr>
 <tr>
 <td>the cost</td>
-<td>add up the <code>cost</code> field of every entry in the call
-history</td>
+<td>a function, <code>spent()</code>, that adds up the <code>cost</code>
+field of every entry in the same list</td>
 <td>it counts a cached call at full price, and it cannot split the cost
 by email</td>
 </tr>
 </tbody>
 </table>
-<p>By the end of today, all three are gone.</p>
+<p>Today’s tools replace all three workarounds.</p>
 <h3 id="what-we-want-to-observe">What we want to observe</h3>
-<p>This diagram is the plan for the session. It shows the program, and
-six numbered markers. Each marker is a place where we want to observe
-the program.</p>
+<p>This diagram is the plan for the session. It shows the program and
+six numbered markers. Each marker shows an <strong>observation
+point</strong>, a place where we want to observe the program.</p>
 <figure>
 <img role="img" aria-label="The grounded inbox with its Refine loop. An email goes to triage, extract, and search. Draft writes a reply. The reward function scores it with a rule and then the judge. On a low reward, the hint writer sends a hint back to draft. Six numbered markers show where this session observes the program: 1 at the model call of draft, 2 on every predictor, 3 at the loop, 4 at the output of search, 5 around the whole run, and 6 at the reply to the customer." src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDYyMCIgd2lkdGg9IjEwMDAiIGhlaWdodD0iNjIwIiBmb250LWZhbWlseT0iSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiI+CiAgPHRpdGxlPlRoZSBncm91bmRlZCBpbmJveCB3aXRoIGl0cyBSZWZpbmUgbG9vcCwgYW5kIHRoZSBzaXggcGxhY2VzIHdoZXJlIFNlc3Npb24gMTAgb2JzZXJ2ZXMgaXQ8L3RpdGxlPgogIDxkZWZzPgogICAgPG1hcmtlciBpZD0iYXJyb3ciIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjciIG1hcmtlckhlaWdodD0iNyIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPgogICAgICA8cGF0aCBkPSJNIDAgMCBMIDEwIDUgTCAwIDEwIHoiIGZpbGw9IiM1NTUiLz4KICAgIDwvbWFya2VyPgogICAgPG1hcmtlciBpZD0iYXJyb3ctcCIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNiIgbWFya2VySGVpZ2h0PSI2IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+CiAgICAgIDxwYXRoIGQ9Ik0gMCAwIEwgMTAgNSBMIDAgMTAgeiIgZmlsbD0iIzhlNDRhZCIvPgogICAgPC9tYXJrZXI+CiAgICA8c3R5bGU+CiAgICAgIC5wcmVkICB7IGZpbGw6ICNkOWYzZjA7IHN0cm9rZTogIzJhOWQ4Zjsgc3Ryb2tlLXdpZHRoOiAyOyB9CiAgICAgIC5jb2RlICB7IGZpbGw6ICNmMGYwZjA7IHN0cm9rZTogIzg4ODsgc3Ryb2tlLXdpZHRoOiAyOyB9CiAgICAgIC5kYXRhICB7IGZpbGw6ICNmZmY7IHN0cm9rZTogIzU1NTsgc3Ryb2tlLXdpZHRoOiAxLjU7IH0KICAgICAgLm5hbWUgIHsgZm9udC1zaXplOiAxNnB4OyBmb250LXdlaWdodDogYm9sZDsgZmlsbDogIzIyMjsgdGV4dC1hbmNob3I6IG1pZGRsZTsgfQogICAgICAua2luZCAgeyBmb250LXNpemU6IDEycHg7IGZpbGw6ICM1NTU7IHRleHQtYW5jaG9yOiBtaWRkbGU7IH0KICAgICAgLmxhYmVsIHsgZm9udC1zaXplOiAxM3B4OyBmb250LXN0eWxlOiBpdGFsaWM7IGZpbGw6ICMzMzM7IH0KICAgICAgLmZsb3cgIHsgZmlsbDogbm9uZTsgc3Ryb2tlOiAjNTU1OyBzdHJva2Utd2lkdGg6IDEuNjsgbWFya2VyLWVuZDogdXJsKCNhcnJvdyk7IH0KICAgICAgLmxpbmUgIHsgZmlsbDogbm9uZTsgc3Ryb2tlOiAjNTU1OyBzdHJva2Utd2lkdGg6IDEuNjsgfQogICAgICAubG9vcCAgeyBmaWxsOiBub25lOyBzdHJva2U6ICM5OTk7IHN0cm9rZS13aWR0aDogMS40OyBzdHJva2UtZGFzaGFycmF5OiA2IDQ7IH0KICAgICAgLnByb2JlIHsgZmlsbDogbm9uZTsgc3Ryb2tlOiAjOGU0NGFkOyBzdHJva2Utd2lkdGg6IDIuNDsgbWFya2VyLWVuZDogdXJsKCNhcnJvdy1wKTsgfQogICAgICAucnVuICAgeyBmaWxsOiBub25lOyBzdHJva2U6ICM4ZTQ0YWQ7IHN0cm9rZS13aWR0aDogMjsgc3Ryb2tlLWRhc2hhcnJheTogOSA1OyB9CiAgICAgIC5kb3QgICB7IGZpbGw6ICM4ZTQ0YWQ7IHN0cm9rZTogI2ZmZjsgc3Ryb2tlLXdpZHRoOiAxLjU7IH0KICAgICAgLm51bSAgIHsgZm9udC1zaXplOiAxM3B4OyBmb250LXdlaWdodDogYm9sZDsgZmlsbDogI2ZmZjsgdGV4dC1hbmNob3I6IG1pZGRsZTsgfQogICAgICAua2V5ICAgeyBmb250LXNpemU6IDE0cHg7IGZpbGw6ICMyMjI7IH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMDAwIiBoZWlnaHQ9IjYyMCIgZmlsbD0iI2ZlZmVmZSIvPgoKICA8IS0tID09PT09PT09PT09PT09PT09PT09PSB0aGUgcHJvZ3JhbSA9PT09PT09PT09PT09PT09PT09PT0gLS0+CgogIDwhLS0gZGF0YTogdGhlIGVtYWlsIC0tPgogIDxyZWN0IGNsYXNzPSJkYXRhIiB4PSIyNCIgeT0iMjEyIiB3aWR0aD0iOTYiIGhlaWdodD0iNTYiIHJ4PSIyOCIvPgogIDx0ZXh0IGNsYXNzPSJuYW1lIiB4PSI3MiIgeT0iMjQ1Ij5lbWFpbDwvdGV4dD4KCiAgPCEtLSB0aGUgZW1haWwgZmVlZHMgdGhyZWUgc3RlcHMgLS0+CiAgPHBhdGggY2xhc3M9ImxpbmUiIGQ9Ik0gMTIwIDI0MCBIIDE1MCBWIDgwIi8+CiAgPGNpcmNsZSBjeD0iMTUwIiBjeT0iMjQwIiByPSIzIiBmaWxsPSIjNTU1Ii8+CiAgPGNpcmNsZSBjeD0iMTUwIiBjeT0iMTYwIiByPSIzIiBmaWxsPSIjNTU1Ii8+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gMTUwIDgwIEggMTg0Ii8+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gMTUwIDE2MCBIIDE4NCIvPgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDE1MCAyNDAgSCAxODQiLz4KCiAgPCEtLSB0cmlhZ2UgLS0+CiAgPHJlY3QgY2xhc3M9InByZWQiIHg9IjE4NSIgeT0iNTAiIHdpZHRoPSIxNTAiIGhlaWdodD0iNjAiIHJ4PSI4Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9IjI2MCIgeT0iNzYiPnRyaWFnZTwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iMjYwIiB5PSI5NiI+UHJlZGljdDwvdGV4dD4KCiAgPCEtLSBleHRyYWN0IC0tPgogIDxyZWN0IGNsYXNzPSJwcmVkIiB4PSIxODUiIHk9IjEzMCIgd2lkdGg9IjE1MCIgaGVpZ2h0PSI2MCIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iMjYwIiB5PSIxNTYiPmV4dHJhY3Q8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjI2MCIgeT0iMTc2Ij5QcmVkaWN0LCBidWcgcmVwb3J0cyBvbmx5PC90ZXh0PgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDMzNSAxNjAgSCAzNzQiLz4KICA8cmVjdCBjbGFzcz0iZGF0YSIgeD0iMzc1IiB5PSIxNDUiIHdpZHRoPSI3MCIgaGVpZ2h0PSIzMCIgcng9IjE1Ii8+CiAgPHRleHQgY2xhc3M9ImxhYmVsIiB4PSI0MTAiIHk9IjE2NSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+dGlja2V0PC90ZXh0PgoKICA8IS0tIHNlYXJjaCAtLT4KICA8cmVjdCBjbGFzcz0iY29kZSIgeD0iMTg1IiB5PSIyMTAiIHdpZHRoPSIxNTAiIGhlaWdodD0iNjAiIHJ4PSI4Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9IjI2MCIgeT0iMjM2Ij5zZWFyY2g8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjI2MCIgeT0iMjU2Ij5yZXRyaWV2ZXIsIGsgPSAzPC90ZXh0PgoKICA8IS0tIGtub3dsZWRnZSBiYXNlIC0tPgogIDxyZWN0IGNsYXNzPSJkYXRhIiB4PSIxODUiIHk9IjMwNiIgd2lkdGg9IjE1MCIgaGVpZ2h0PSI0NiIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iMjYwIiB5PSIzMjYiIHN0eWxlPSJmb250LXNpemU6MTRweCI+a25vd2xlZGdlIGJhc2U8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjI2MCIgeT0iMzQzIj4zMiBwYXNzYWdlczwvdGV4dD4KICA8cGF0aCBjbGFzcz0iZmxvdyIgZD0iTSAyNjAgMzA2IFYgMjcxIi8+CgogIDwhLS0gdHJpYWdlIG91dHB1dHMgLS0+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gMzM1IDY2IEggODk1IFYgMjA5Ii8+CiAgPHRleHQgY2xhc3M9ImxhYmVsIiB4PSI2NjAiIHk9IjU4Ij51cmdlbmN5PC90ZXh0PgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDMzNSA5NCBIIDUwMCBWIDIwOSIvPgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iMzUwIiB5PSI4OCI+Y2F0ZWdvcnk8L3RleHQ+CgogIDwhLS0gc2VhcmNoIHRvIGRyYWZ0IC0tPgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDMzNSAyNDAgSCA0MjQiLz4KICA8dGV4dCBjbGFzcz0ibGFiZWwiIHg9IjM4MCIgeT0iMjMyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5jb250ZXh0PC90ZXh0PgoKICA8IS0tIHRoZSBSZWZpbmUgbG9vcCAtLT4KICA8cmVjdCBjbGFzcz0ibG9vcCIgeD0iNDEyIiB5PSIxOTYiIHdpZHRoPSIzOTIiIGhlaWdodD0iMTk4IiByeD0iMTAiLz4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iNDIwIiB5PSI0MTAiIHN0eWxlPSJ0ZXh0LWFuY2hvcjpzdGFydCI+UmVmaW5lIGxvb3A6IHVwIHRvIDMgYXR0ZW1wdHM8L3RleHQ+CgogIDwhLS0gZHJhZnQgLS0+CiAgPHJlY3QgY2xhc3M9InByZWQiIHg9IjQyNSIgeT0iMjEwIiB3aWR0aD0iMTUwIiBoZWlnaHQ9IjYwIiByeD0iOCIvPgogIDx0ZXh0IGNsYXNzPSJuYW1lIiB4PSI1MDAiIHk9IjIzNiI+ZHJhZnQ8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjUwMCIgeT0iMjU2Ij5DaGFpbk9mVGhvdWdodDwvdGV4dD4KICA8cGF0aCBjbGFzcz0iZmxvdyIgZD0iTSA1NzUgMjQwIEggNjM5Ii8+CiAgPHRleHQgY2xhc3M9ImxhYmVsIiB4PSI2MDciIHk9IjIzMiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+cmVwbHk8L3RleHQ+CgogIDwhLS0gcmV3YXJkIGZ1bmN0aW9uIC0tPgogIDxyZWN0IGNsYXNzPSJjb2RlIiB4PSI2NDAiIHk9IjIxMCIgd2lkdGg9IjE1MCIgaGVpZ2h0PSI2MCIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iNzE1IiB5PSIyMzYiPnJld2FyZCBmdW5jdGlvbjwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iNzE1IiB5PSIyNTYiPmEgcnVsZSwgdGhlbiB0aGUganVkZ2U8L3RleHQ+CgogIDwhLS0ganVkZ2UgLS0+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gNzUwIDI3MCBWIDMyOSIvPgogIDxyZWN0IGNsYXNzPSJwcmVkIiB4PSI2NzUiIHk9IjMzMCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSI1MCIgcng9IjgiLz4KICA8dGV4dCBjbGFzcz0ibmFtZSIgeD0iNzM1IiB5PSIzNTIiIHN0eWxlPSJmb250LXNpemU6MTRweCI+anVkZ2U8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImtpbmQiIHg9IjczNSIgeT0iMzY5Ij5sYXJnZXIgbW9kZWw8L3RleHQ+CgogIDwhLS0gaGludCB3cml0ZXIgLS0+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gNjYwIDI3MCBWIDM1NSBIIDU3NiIvPgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iNjE0IiB5PSIzNDciIHRleHQtYW5jaG9yPSJtaWRkbGUiPmxvdyByZXdhcmQ8L3RleHQ+CiAgPHJlY3QgY2xhc3M9InByZWQiIHg9IjQyNSIgeT0iMzMwIiB3aWR0aD0iMTUwIiBoZWlnaHQ9IjUwIiByeD0iOCIvPgogIDx0ZXh0IGNsYXNzPSJuYW1lIiB4PSI1MDAiIHk9IjM1MiIgc3R5bGU9ImZvbnQtc2l6ZToxNHB4Ij5oaW50IHdyaXRlcjwvdGV4dD4KICA8dGV4dCBjbGFzcz0ia2luZCIgeD0iNTAwIiB5PSIzNjkiPmhpZGRlbiBwcmVkaWN0b3I8L3RleHQ+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gNTAwIDMzMCBWIDI3MSIvPgogIDx0ZXh0IGNsYXNzPSJsYWJlbCIgeD0iNTA4IiB5PSIzMDUiPmhpbnQ8L3RleHQ+CgogIDwhLS0gcHJlZml4IC0tPgogIDxwYXRoIGNsYXNzPSJmbG93IiBkPSJNIDc5MCAyNDAgSCA4MTkiLz4KICA8cmVjdCBjbGFzcz0iY29kZSIgeD0iODIwIiB5PSIyMTAiIHdpZHRoPSIxNTAiIGhlaWdodD0iNjAiIHJ4PSI4Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9Ijg5NSIgeT0iMjM2IiBzdHlsZT0iZm9udC1zaXplOjE0cHgiPmFkZCBbUFJJT1JJVFldPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJraW5kIiB4PSI4OTUiIHk9IjI1NiI+d2hlbiB1cmdlbmN5IGlzIGhpZ2g8L3RleHQ+CgogIDwhLS0gZmluYWwgcmVwbHkgLS0+CiAgPHBhdGggY2xhc3M9ImZsb3ciIGQ9Ik0gODk1IDI3MCBWIDMyOSIvPgogIDxyZWN0IGNsYXNzPSJkYXRhIiB4PSI4MTIiIHk9IjMzMCIgd2lkdGg9IjE2NiIgaGVpZ2h0PSI1MCIgcng9IjI1Ii8+CiAgPHRleHQgY2xhc3M9Im5hbWUiIHg9Ijg5NSIgeT0iMzYwIiBzdHlsZT0iZm9udC1zaXplOjE0cHgiPnJlcGx5IHRvIHRoZSBjdXN0b21lcjwvdGV4dD4KCiAgPCEtLSA9PT09PT09PT09PT09PT09PT09PT0gdGhlIG9ic2VydmF0aW9uIHBvaW50cyA9PT09PT09PT09PT09PT09PT09PT0gLS0+CgogIDwhLS0gNTogdGhlIHdob2xlIHJ1biAtLT4KICA8ZyBpZD0icDUiPgogICAgPHJlY3QgY2xhc3M9InJ1biIgeD0iMTAiIHk9IjI4IiB3aWR0aD0iOTgwIiBoZWlnaHQ9IjQyNCIgcng9IjEyIi8+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSI5NjgiIGN5PSIyOCIgcj0iMTIiLz4KICAgIDx0ZXh0IGNsYXNzPSJudW0iIHg9Ijk2OCIgeT0iMzIuNSI+NTwvdGV4dD4KICA8L2c+CgogIDwhLS0gMTogb25lIG1vZGVsIGNhbGwgLS0+CiAgPGcgaWQ9InAxIj4KICAgIDxwYXRoIGNsYXNzPSJwcm9iZSIgZD0iTSA0NjggMTcyIFYgMjA3Ii8+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSI0NjgiIGN5PSIxNjIiIHI9IjEyIi8+CiAgICA8dGV4dCBjbGFzcz0ibnVtIiB4PSI0NjgiIHk9IjE2Ni41Ij4xPC90ZXh0PgogIDwvZz4KCiAgPCEtLSAyOiBldmVyeSBtb2RlbCBjYWxsIC0tPgogIDxnIGlkPSJwMiI+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSIzMzUiIGN5PSI1MCIgcj0iMTAiLz48dGV4dCBjbGFzcz0ibnVtIiB4PSIzMzUiIHk9IjU0LjUiPjI8L3RleHQ+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSIzMzUiIGN5PSIxMzAiIHI9IjEwIi8+PHRleHQgY2xhc3M9Im51bSIgeD0iMzM1IiB5PSIxMzQuNSI+MjwvdGV4dD4KICAgIDxjaXJjbGUgY2xhc3M9ImRvdCIgY3g9IjU3NSIgY3k9IjIxMCIgcj0iMTAiLz48dGV4dCBjbGFzcz0ibnVtIiB4PSI1NzUiIHk9IjIxNC41Ij4yPC90ZXh0PgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iNzk1IiBjeT0iMzMwIiByPSIxMCIvPjx0ZXh0IGNsYXNzPSJudW0iIHg9Ijc5NSIgeT0iMzM0LjUiPjI8L3RleHQ+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSI0MjUiIGN5PSIzODAiIHI9IjEwIi8+PHRleHQgY2xhc3M9Im51bSIgeD0iNDI1IiB5PSIzODQuNSI+MjwvdGV4dD4KICA8L2c+CgogIDwhLS0gMzogdGhlIGxvb3AgLS0+CiAgPGcgaWQ9InAzIj4KICAgIDxwYXRoIGNsYXNzPSJwcm9iZSIgZD0iTSA2MTggNDE4IFYgMzYwIi8+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSI2MTgiIGN5PSI0MjgiIHI9IjEyIi8+CiAgICA8dGV4dCBjbGFzcz0ibnVtIiB4PSI2MTgiIHk9IjQzMi41Ij4zPC90ZXh0PgogIDwvZz4KCiAgPCEtLSA0OiB0aGUgc2VhcmNoIC0tPgogIDxnIGlkPSJwNCI+CiAgICA8cGF0aCBjbGFzcz0icHJvYmUiIGQ9Ik0gMzgwIDI4MiBWIDI0NSIvPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iMzgwIiBjeT0iMjkyIiByPSIxMiIvPgogICAgPHRleHQgY2xhc3M9Im51bSIgeD0iMzgwIiB5PSIyOTYuNSI+NDwvdGV4dD4KICA8L2c+CgogIDwhLS0gNjogdGhlIHJlcGx5IGFzIGl0IGZvcm1zIC0tPgogIDxnIGlkPSJwNiI+CiAgICA8cGF0aCBjbGFzcz0icHJvYmUiIGQ9Ik0gODk1IDQxNiBWIDM4NCIvPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iODk1IiBjeT0iNDI2IiByPSIxMiIvPgogICAgPHRleHQgY2xhc3M9Im51bSIgeD0iODk1IiB5PSI0MzAuNSI+NjwvdGV4dD4KICA8L2c+CgogIDwhLS0gPT09PT09PT09PT09PT09PT09PT09IHRoZSBrZXkgPT09PT09PT09PT09PT09PT09PT09IC0tPgogIDx0ZXh0IHg9IjMwIiB5PSI0ODIiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjOGU0NGFkIj5XaGF0IHdlIHdhbnQgdG8gb2JzZXJ2ZTwvdGV4dD4KICA8ZyBpZD0iazEiPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iNDAiIGN5PSI1MDYiIHI9IjExIi8+PHRleHQgY2xhc3M9Im51bSIgeD0iNDAiIHk9IjUxMC41Ij4xPC90ZXh0PgogICAgPHRleHQgY2xhc3M9ImtleSIgeD0iNjAiIHk9IjUxMSI+T25lIG1vZGVsIGNhbGw6IHRoZSBwcm9tcHQgYW5kIHRoZSByYXcgcmVwbHk8L3RleHQ+CiAgPC9nPgogIDxnIGlkPSJrMiI+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSI0MCIgY3k9IjUzNiIgcj0iMTEiLz48dGV4dCBjbGFzcz0ibnVtIiB4PSI0MCIgeT0iNTQwLjUiPjI8L3RleHQ+CiAgICA8dGV4dCBjbGFzcz0ia2V5IiB4PSI2MCIgeT0iNTQxIj5FdmVyeSBtb2RlbCBjYWxsOiB0aGUgdG9rZW5zIGFuZCB0aGUgY29zdDwvdGV4dD4KICA8L2c+CiAgPGcgaWQ9ImszIj4KICAgIDxjaXJjbGUgY2xhc3M9ImRvdCIgY3g9IjQwIiBjeT0iNTY2IiByPSIxMSIvPjx0ZXh0IGNsYXNzPSJudW0iIHg9IjQwIiB5PSI1NzAuNSI+MzwvdGV4dD4KICAgIDx0ZXh0IGNsYXNzPSJrZXkiIHg9IjYwIiB5PSI1NzEiPlRoZSBsb29wOiBlYWNoIGF0dGVtcHQsIGl0cyByZXdhcmQgYW5kIGl0cyBoaW50PC90ZXh0PgogIDwvZz4KICA8ZyBpZD0iazQiPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iNTIwIiBjeT0iNTA2IiByPSIxMSIvPjx0ZXh0IGNsYXNzPSJudW0iIHg9IjUyMCIgeT0iNTEwLjUiPjQ8L3RleHQ+CiAgICA8dGV4dCBjbGFzcz0ia2V5IiB4PSI1NDAiIHk9IjUxMSI+VGhlIHNlYXJjaDogdGhlIHBhc3NhZ2VzIHRoYXQgY2FtZSBiYWNrPC90ZXh0PgogIDwvZz4KICA8ZyBpZD0iazUiPgogICAgPGNpcmNsZSBjbGFzcz0iZG90IiBjeD0iNTIwIiBjeT0iNTM2IiByPSIxMSIvPjx0ZXh0IGNsYXNzPSJudW0iIHg9IjUyMCIgeT0iNTQwLjUiPjU8L3RleHQ+CiAgICA8dGV4dCBjbGFzcz0ia2V5IiB4PSI1NDAiIHk9IjU0MSI+VGhlIHdob2xlIHJ1bjogZXZlcnkgc3RlcCwgaW4gb3JkZXIsIHdpdGggaXRzIHRpbWU8L3RleHQ+CiAgPC9nPgogIDxnIGlkPSJrNiI+CiAgICA8Y2lyY2xlIGNsYXNzPSJkb3QiIGN4PSI1MjAiIGN5PSI1NjYiIHI9IjExIi8+PHRleHQgY2xhc3M9Im51bSIgeD0iNTIwIiB5PSI1NzAuNSI+NjwvdGV4dD4KICAgIDx0ZXh0IGNsYXNzPSJrZXkiIHg9IjU0MCIgeT0iNTcxIj5UaGUgcmVwbHkgYXMgaXQgZm9ybXMsIHRva2VuIGJ5IHRva2VuPC90ZXh0PgogIDwvZz4KCiAgPCEtLSBsZWdlbmQgb2YgYm94IGtpbmRzIC0tPgogIDxyZWN0IGNsYXNzPSJwcmVkIiB4PSIzMCIgeT0iNTkyIiB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHJ4PSIzIi8+CiAgPHRleHQgeD0iNTQiIHk9IjYwNSIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzMyI+cHJlZGljdG9yOiBjYWxscyB0aGUgbW9kZWw8L3RleHQ+CiAgPHJlY3QgY2xhc3M9ImNvZGUiIHg9IjI0MCIgeT0iNTkyIiB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHJ4PSIzIi8+CiAgPHRleHQgeD0iMjY0IiB5PSI2MDUiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMzMzMiPnBsYWluIFB5dGhvbjwvdGV4dD4KICA8cmVjdCBjbGFzcz0iZGF0YSIgeD0iMzcwIiB5PSI1OTIiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgcng9IjgiLz4KICA8dGV4dCB4PSIzOTQiIHk9IjYwNSIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzMzMyI+ZGF0YTwvdGV4dD4KPC9zdmc+Cg==" alt="The grounded inbox with its Refine loop. An email goes to triage, extract, and search. Draft writes a reply. The reward function scores it with a rule and then the judge. On a low reward, the hint writer sends a hint back to draft. Six numbered markers show where this session observes the program: 1 at the model call of draft, 2 on every predictor, 3 at the loop, 4 at the output of search, 5 around the whole run, and 6 at the reply to the customer." />
 <figcaption aria-hidden="true">The grounded inbox with its Refine loop.
@@ -531,8 +543,8 @@ show where this session observes the program: 1 at the model call of
 draft, 2 on every predictor, 3 at the loop, 4 at the output of search, 5
 around the whole run, and 6 at the reply to the customer.</figcaption>
 </figure>
-<p>We take the markers in order. Each section adds one tool, and one
-more marker becomes visible:</p>
+<p>We take the points in order. Each section adds one tool, and one more
+point becomes visible:</p>
 <table>
 <colgroup>
 <col style="width: 20%" />
@@ -561,7 +573,7 @@ more marker becomes visible:</p>
 <tr>
 <td>2</td>
 <td>every predictor</td>
-<td>the tokens and the cost of each call</td>
+<td>the tokens that each model uses, and their cost</td>
 <td><code>track_usage</code></td>
 <td>§3</td>
 </tr>
@@ -616,16 +628,18 @@ these changes for today’s topic:</p>
 <ul>
 <li><strong>Usage has new field names.</strong> 3.3.0 reports
 <code>prompt_tokens</code> and <code>completion_tokens</code>. 3.5.0
-reports <code>input_tokens</code> and <code>output_tokens</code>, and
-its totals already include cached tokens.</li>
+reports <code>input_tokens</code> and <code>output_tokens</code>. Its
+totals already include the tokens that the provider read from its own
+prompt cache.</li>
 <li><strong>An unknown cost is <code>None</code>.</strong> It is not
 zero.</li>
 <li><strong>Every prompt changes.</strong> The default adapter is
 <code>XMLAdapter</code>, so the text that <code>inspect_history</code>
 prints has a different format.</li>
-<li><strong>Some routes do not stream pieces.</strong> The guide says
-that calls through LiteLLM’s text and Responses routes can finish inside
-<code>streamify</code> with no pieces.</li>
+<li><strong>Some routes do not stream pieces.</strong> DSPy can call a
+model through a library named LiteLLM. The guide says that LiteLLM’s
+text and Responses routes can finish inside <code>streamify</code> with
+no pieces.</li>
 </ul>
 <h3 id="how-todays-numbers-were-made">How today’s numbers were made</h3>
 <p>Today’s scripts are of two kinds:</p>
@@ -673,8 +687,9 @@ faint.</figcaption>
 <p>We run the charged-twice email through the <code>Refine</code>
 program. Then we read what went to the model and what came back.</p>
 <p>DSPy keeps every model call of the process in one list. We call it
-the <strong>history</strong>. <code>dspy.inspect_history(n)</code>
-prints the last n calls of the history.</p>
+the <strong>global history</strong>.
+<code>dspy.inspect_history(n)</code> prints the last n calls of the
+global history.</p>
 <h3 id="the-code">The code</h3>
 <div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>inbox <span class="op">=</span> refine_inbox()                  <span class="co"># the grounded inbox with Refine around draft</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> dspy.context(lm<span class="op">=</span>HINT_LM):          <span class="co"># the larger model writes the hints</span></span>
@@ -684,7 +699,8 @@ prints the last n calls of the history.</p>
 <p><code>refine_inbox()</code> is in <code>code/common.py</code>. It
 builds the program as Session 9 did.</p>
 <h3 id="the-output">The output</h3>
-<p>The full text of 20 calls does not fit a slide.
+<p>The global history holds ten calls, so <code>n=20</code> prints all
+of them. The full text does not fit on a slide.
 <code>code/inspect-history.py</code> sends the text to a buffer and
 prints one line for each call:</p>
 <pre><code>--- one line for each call in the history ---
@@ -723,7 +739,8 @@ predictor made each call:</p>
 <tr>
 <td>2, 4, 8</td>
 <td><code>draft</code>, three attempts</td>
-<td><code>ChainOfThought</code> writes <code>reasoning</code> first</td>
+<td><code>draft</code> is a <code>ChainOfThought</code>, which writes
+<code>reasoning</code> first</td>
 </tr>
 <tr>
 <td>3, 7</td>
@@ -737,9 +754,8 @@ predictor made each call:</p>
 </tr>
 </tbody>
 </table>
-<p>Attempt 1 has no judge call after it. The reply told the customer to
-email support, so the rule in the reward function returned 0.0 before
-the judge ran.</p>
+<p>Attempt 1 has no judge call after it. The reply was a redirect, so
+the rule in the reward function returned 0.0 before the judge ran.</p>
 <p>Here is call 4, the second draft. The script cuts each line at 84
 columns:</p>
 <pre><code>--- the second draft, as inspect_history prints it: the user message ---
@@ -763,9 +779,10 @@ The customer has already contacted support regarding the duplicate charge, so th
 Thank you for reporting the duplicate charge. We are currently reviewing your ac ...
 
 [[ ## completed ## ]]</code></pre>
-<p>This is the exact text. Session 4 showed how an adapter turns a
-signature into this format. Session 9 said that a hint arrives as one
-more input field named <code>hint_</code>, and here it is.</p>
+<p>This is the text that the model received and returned, with long
+lines cut. Session 4 showed how an adapter turns a signature into this
+format. Session 9 said that a hint arrives as one more input field named
+<code>hint_</code>. The output shows that field.</p>
 <h3 id="where-the-calls-are-kept">Where the calls are kept</h3>
 <pre><code>--- where the calls are kept ---
 the global history         : 10 calls
@@ -785,15 +802,16 @@ can be read in full, with one line of code.</li>
 <li><strong>The hint calls are long.</strong> Calls 3 and 7 have more
 than 11,000 characters each. They carry the source code of the module
 and of the reward function. A draft has about 3,000.</li>
-<li><strong>The history has no names.</strong> We worked out the
-predictor from the first output field. The history does not say which
-step made a call.</li>
+<li><strong>The global history has no names.</strong> We worked out the
+predictor from the first output field. The global history does not say
+which step made a call.</li>
 </ul>
 <h3 id="what-it-still-does-not-show">What it still does not show</h3>
 <ul>
 <li><strong>The cost.</strong> The text has no token count.</li>
 <li><strong>The steps that are not model calls.</strong>
-<code>search</code> ran, and the history has no entry for it.</li>
+<code>search</code> ran, and the global history has no entry for
+it.</li>
 <li><strong>The run.</strong> The list is flat. Calls from two emails
 follow each other with no line between them.</li>
 </ul>
@@ -823,7 +841,7 @@ each model:</p>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a> <span class="st">&quot;openrouter/openai/gpt-4.1-mini&quot;</span>: {<span class="st">&quot;prompt_tokens&quot;</span>: ..., <span class="st">&quot;completion_tokens&quot;</span>: ..., ...}}</span></code></pre></div>
 <p>A token count is not a cost. <code>code/common.py</code> has a price
 table and a function, <code>dollars(usage)</code>, that multiplies the
-two:</p>
+token counts by the prices:</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>PRICES <span class="op">=</span> {                           <span class="co"># dollars for one million tokens: (input, output)</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;gpt-4.1-nano&quot;</span>: (<span class="fl">0.10</span>, <span class="fl">0.40</span>),</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;gpt-4.1-mini&quot;</span>: (<span class="fl">0.40</span>, <span class="fl">1.60</span>),</span>
@@ -839,9 +857,10 @@ the cache off, so every call is a real call:</p>
   openrouter/openai/gpt-4.1-mini        3,155         403   0.00191
   total                                                     0.00214
   Session 9&#39;s spent() for this run : 0.00214</code></pre>
-<p>One email cost about a fifth of a cent. The price table and Session
-9’s <code>spent()</code> agree, so the prices in the table are right for
-this run.</p>
+<p>One email cost about a fifth of a cent. The last line is from
+<code>spent()</code>, Session 9’s function that adds up the
+<code>cost</code> field of the global history. It agrees with the price
+table, so the prices in the table are right for this run.</p>
 <p>The second run has the cache on, so every call is a cache hit:</p>
 <pre><code>--- the same email, cache on: every call is a cache hit ---
   model                             tokens in  tokens out   dollars
@@ -855,11 +874,11 @@ this run.</p>
 <h3 id="a-cache-hit-has-no-usage">A cache hit has no usage</h3>
 <p>On a cache hit, <code>get_lm_usage()</code> returns an empty
 dictionary. DSPy adds no usage for a call that it did not make.</p>
-<p>The call history differs. Its <code>cost</code> field keeps the price
-of the first, real call. Session 9’s <code>spent()</code> added up that
-field. So it reports $0.00360 for a run that made no call at all. That
-figure is the cost of the stored run from Session 9, which took three
-attempts.</p>
+<p>The global history differs. Its <code>cost</code> field keeps the
+price of the first, real call. <code>spent()</code> adds up that field.
+So it reports $0.00360 for a run that made no call.</p>
+<p>The cache holds the calls that Session 9 made for this email. That
+run took three attempts and cost $0.00360.</p>
 <p>Both figures are useful, and they answer different questions:</p>
 <table>
 <colgroup>
@@ -879,12 +898,12 @@ attempts.</p>
 </tr>
 <tr>
 <td>What does this run cost with an empty cache?</td>
-<td>the <code>cost</code> field of the history</td>
+<td>the <code>cost</code> field of the global history</td>
 </tr>
 </tbody>
 </table>
-<p>In production the first question matters. A program that answers the
-same email twice pays once.</p>
+<p>In production the first question matters. If the program answers the
+same email twice, you pay for one run.</p>
 <h3 id="the-test-result">The test result</h3>
 <p>The script then runs the six test emails with the cache off:</p>
 <pre><code>--- the six test emails, cache off ---
@@ -899,7 +918,8 @@ mean for one email : $0.00261     for 1,000 emails : $2.61
 share of the larger model (judge and hints) : 89%</code></pre>
 <p>The cost of one email ranges from $0.0017 to $0.0039. The two most
 expensive emails used about twice the tokens of the others. The count
-does not say why. §4 fills that gap.</p>
+does not say how many attempts each email took. §4 shows how to record
+every attempt.</p>
 <p>The larger model takes 89% of the cost. The task model writes every
 label and every reply, and it takes 11%. Session 9 said that a reward
 function costs money on every email. This is the amount: the judge and
@@ -921,19 +941,18 @@ for a provider that sends only tokens.</p>
 <li><strong>One setting counts every call.</strong> That includes the
 judge inside the reward function and the hidden hint writer.</li>
 <li><strong>Usage is split by model.</strong> The larger model does the
-judging and the hint writing. Session 9 said that it makes about five of
-the calls for each email, at four times the price for each token.</li>
+judging and the hint writing. Session 9 said that it makes about five
+calls for each email, at four times the price for each token.</li>
 <li><strong>A count needs a price.</strong> DSPy adds up tokens. The
 dollars come from a price table or from the provider’s own
 <code>cost</code> field.</li>
 </ul>
-<p>We delete <code>spent()</code>. That is the first of the three
-workarounds.</p>
+<p>We delete <code>spent()</code>, the cost workaround.</p>
 <h3 id="what-it-still-does-not-show-1">What it still does not show</h3>
 <ul>
 <li><strong>Which attempt used the tokens.</strong> Usage is one total
-for each model. A reply that took three attempts and a reply that took
-one have the same shape.</li>
+for each model. It does not say if a reply took one attempt or
+three.</li>
 <li><strong>What happened in the loop.</strong> The count does not hold
 a reply, a reward, or a hint.</li>
 </ul>
@@ -948,7 +967,9 @@ reward function to the hint writer and back to draft.</figcaption>
 <p>We record every attempt of the loop: the reply, the judge’s verdicts,
 and the hint.</p>
 <p>A <strong>callback</strong> is an object with methods that DSPy calls
-when a step starts and when it ends. DSPy sends these events:</p>
+when a step starts and when it ends. Each call of such a method is an
+<strong>event</strong>, and each method is a <strong>handler</strong>.
+DSPy sends these events:</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -956,7 +977,7 @@ when a step starts and when it ends. DSPy sends these events:</p>
 </colgroup>
 <thead>
 <tr>
-<th>Methods</th>
+<th>Handlers</th>
 <th>DSPy calls them around</th>
 </tr>
 </thead>
@@ -975,7 +996,8 @@ when a step starts and when it ends. DSPy sends these events:</p>
 </tr>
 <tr>
 <td><code>on_adapter_format_start</code>,
-<code>on_adapter_parse_start</code>, and their ends</td>
+<code>on_adapter_parse_start</code>, and the matching <code>_end</code>
+handlers</td>
 <td>the adapter’s two steps</td>
 </tr>
 <tr>
@@ -1071,7 +1093,7 @@ email : I was charged twice for my March invoice. Please refund the duplicate.
   openrouter/openai/gpt-4.1-nano   4
   openrouter/openai/gpt-4.1-mini   6</code></pre>
 <p>This is Session 9’s output for the same email, with no recorder and
-no search through the history.</p>
+no search through the global history.</p>
 <h3 id="the-test-result-1">The test result</h3>
 <p>Session 9 §6 measured what one email costs in calls. It used the
 recorder and the history search. Here is the same measurement from the
@@ -1086,6 +1108,7 @@ mean      2.5    1.5          3.7
 Session 9 §6, measured with the Recorder and the history search:
           2.5    1.5          3.7</code></pre>
 <p>The means are the same. The callback replaces both workarounds.</p>
+<p>Here is run 1, with one row for each test email:</p>
 <pre><code>--- run 1, each email: what the callback saw of each attempt ---
     attempt 1     attempt 2     attempt 3 | email
   reward 0.00 judge yes/yes               | URGENT: the export button crashes the ap
@@ -1094,13 +1117,15 @@ Session 9 §6, measured with the Recorder and the history search:
   reward 0.50 judge yes/yes               | Minor thing: the settings page misspells
   reward 0.50   reward 0.00  judge yes/no | Could you add a CSV export option someda
   reward 0.00   reward 0.00   judge no/no | Just wanted to say the new dashboard lay</code></pre>
+<p>The last two emails did not reach a reward of 1.0 in three attempts.
+<code>Refine</code> then keeps the reply with the highest reward.</p>
 <h3 id="what-the-callback-did-not-see">What the callback did not
 see</h3>
 <p>Look at the last attempt in each row. It has verdicts and no
 reward.</p>
 <p>The reward function is plain Python. DSPy sends no event when it
-runs, so the callback never receives the number that it returns. The
-callback sees two things near it:</p>
+runs, so the callback never receives the reward. The callback receives
+two related values:</p>
 <ul>
 <li><strong>The judge’s verdicts.</strong> The judge is a predictor, so
 each of its calls is an event.</li>
@@ -1122,14 +1147,15 @@ record says which step ran, for which email, in which attempt.</li>
 <li><strong>The hidden predictor is not hidden from a callback.</strong>
 The hint writer is a module. DSPy reports it like any other.</li>
 <li><strong>A callback records what you choose.</strong> This one keeps
-ten steps and drops the rest. The charged-twice email sends 90
-events.</li>
-<li><strong>Copy, do not change.</strong> A handler receives the real
-inputs and outputs of the program. If it changes one, it changes the
-program’s data. <code>InboxCallback</code> only reads them.</li>
+ten steps and drops the rest. DSPy sends 90 events for the charged-twice
+email.</li>
+<li><strong>A handler must not change its inputs or outputs.</strong> A
+handler receives the real inputs and outputs of the program. If it
+changes one, it changes the program’s data. <code>InboxCallback</code>
+only reads them.</li>
 </ul>
-<p>We delete the recorder and the history search. Those are the second
-and third workarounds.</p>
+<p>We delete the recorder and the history search. No workaround from
+Session 9 remains.</p>
 <h3 id="what-it-still-does-not-show-2">What it still does not show</h3>
 <ul>
 <li><strong>Plain Python.</strong> The reward function sends no event,
@@ -1147,8 +1173,8 @@ search to draft.</figcaption>
 <h3 id="what-we-do-3">What we do</h3>
 <p>We make the search visible. First we confirm the gap. Then we repair
 it in two ways.</p>
-<p>Session 8 gave this rule: an optimizer changes only predictors. The
-same rule holds for observation: <strong>DSPy reports only the steps
+<p>Session 8 gave this rule: an optimizer changes only predictors. A
+similar rule holds for observation: <strong>DSPy reports only the steps
 that it runs.</strong> A callback receives events for modules, model
 calls, and tools. <code>search</code> is none of these.</p>
 <h3 id="the-gap">The gap</h3>
@@ -1230,19 +1256,20 @@ triage, search_help_center, draft, hint, draft, judge, judge, hint, draft, judge
 judge</code></pre>
 <h3 id="what-it-shows-3">What it shows</h3>
 <ul>
-<li><strong>Read the passages before you read the reply.</strong> All
-three passages tell the reader to email support. Session 8 gave this
-advice, and Session 9 counted the redirects that follow. With the tool,
+<li><strong>Read the passages before you read the reply.</strong>
+Session 8 gave that rule. All three passages say to email support, and
+Session 9 counted the redirects that such passages cause. With the tool,
 the passages are on record for every email.</li>
 <li><strong>A wrapper makes plain Python visible.</strong> The same
 repair works for any step that you write yourself.</li>
-<li><strong>A tool event comes before the result.</strong> The record
-has the search even when a later step fails.</li>
+<li><strong>DSPy sends the tool event before the program
+returns.</strong> The record has the search even when a later step
+fails.</li>
 </ul>
 <h3 id="what-it-still-does-not-show-3">What it still does not show</h3>
 <ul>
-<li><strong>One view.</strong> We now have text from the history, a
-token count, and a list of records. Each answers one question.</li>
+<li><strong>One view.</strong> We now have text from the global history,
+a token count, and a list of records. Each answers one question.</li>
 <li><strong>Time.</strong> No tool so far says how long a step
 took.</li>
 </ul>
@@ -1309,7 +1336,7 @@ ObservedInbox.forward             12813 ms    4,554 tokens
     Predict.forward                 979 ms  -&gt; verdict
       LM.__call__                   971 ms  gpt-4.1-mini</code></pre>
 <p>This run is new, so its replies are new samples. The email took two
-attempts here. The stored run of §4 took three.</p>
+attempts here. The cached run of §4 took three.</p>
 <h3 id="how-to-read-the-tree">How to read the tree</h3>
 <ul>
 <li><strong>The loop is a subtree.</strong> Under
@@ -1326,9 +1353,9 @@ first. This is the pattern of §4.</li>
 <li><strong>The search is in the tree.</strong>
 <code>Tool.search_help_center</code> took 825 ms. The wrapper of §5
 gives it a span. A plain retriever has none.</li>
-<li><strong>The time has a shape.</strong> The run took 12.8 seconds.
-The loop took 10.6 of them, and the hint writer alone took 4.2. That one
-call is a third of the customer’s wait.</li>
+<li><strong>The loop takes most of the time.</strong> The run took 12.8
+seconds. The loop took 10.6 of them, and the hint writer alone took 4.2.
+That one call is a third of the customer’s wait.</li>
 </ul>
 <p>MLflow names every predictor <code>Predict.forward</code>. To tell
 <code>triage</code> from the judge, read the output fields, or open the
@@ -1346,11 +1373,10 @@ has a cost.</p>
 <p>The token count is correct. It is the total of DSPy’s own count for
 the two models: 1,594 and 2,960 make 4,554. MLflow reads it from
 <code>get_lm_usage()</code>, the call of §3.</p>
-<p>The cost is missing for this reason. MLflow computes a cost from a
-span that has both a model name and a token count. The root span has the
-tokens and no model. Each <code>LM.__call__</code> span has the model
-and no tokens. The MLflow issue tracker has an open report on this,
-issue #27961.</p>
+<p>MLflow computes a cost from a span that has both a model name and a
+token count. The root span has the tokens and no model. Each
+<code>LM.__call__</code> span has the model and no tokens. The MLflow
+issue tracker has an open report on this, issue #27961.</p>
 <p>So the trace shows where the time goes, and it does not show where
 the money goes. For the money, use §3.</p>
 <h3 id="traces-during-optimization">Traces during optimization</h3>
@@ -1359,8 +1385,9 @@ one <code>compile</code> makes hundreds of calls. To trace it, pass
 <code>log_traces_from_compile=True</code>.</p>
 <h3 id="what-it-shows-4">What it shows</h3>
 <ul>
-<li><strong>One view replaces three.</strong> A span holds the prompt of
-§2, the tokens of §3, and the place in the loop of §4.</li>
+<li><strong>One view replaces three.</strong> A trace holds the prompt
+of each call, the token total of the run, and the place of each call in
+the loop.</li>
 <li><strong>The tools share one mechanism.</strong> MLflow’s tracer is a
 callback. Any tracer that supports DSPy uses the events that §4
 used.</li>
@@ -1398,7 +1425,7 @@ of item come out of the stream:</p>
 <tbody>
 <tr>
 <td><code>StatusMessage</code></td>
-<td>a line of text that says what the program does now</td>
+<td>a line of text that says what the program is doing</td>
 </tr>
 <tr>
 <td><code>StreamResponse</code></td>
@@ -1476,8 +1503,8 @@ listener follows the <code>reply</code> field of <code>draft</code>.
 Plain Python adds the prefix after <code>draft</code> ends. So the
 stream and the final reply differ.</li>
 </ul>
-<p>This run has no loop, and the reply is a redirect. Nothing checked
-it.</p>
+<p>This run has no loop, so no step checked the reply. The reply is a
+redirect.</p>
 <h3 id="a-cache-hit-has-no-pieces">A cache hit has no pieces</h3>
 <p>The script runs the same program again with the cache on:</p>
 <pre><code>--- the same program, cache on, second run ---
@@ -1485,9 +1512,10 @@ it.</p>
    0.12s  status  Found 3 passages. Writing the reply ...
    0.13s  final   Prediction
 pieces of the reply : 0</code></pre>
-<p>A cached call has no model to write the reply piece by piece. The
-stream sends the status lines and then the whole prediction. Code that
-reads a stream must handle a stream with no pieces.</p>
+<p>On a cache hit, DSPy returns the stored reply whole. No model writes
+it piece by piece. The stream sends the status lines and then the whole
+prediction. Code that reads a stream must handle a stream with no
+pieces.</p>
 <h3 id="a-retry-loop-has-no-pieces">A retry loop has no pieces</h3>
 <p>The script then runs the <code>Refine</code> program with the cache
 off:</p>
@@ -1510,7 +1538,7 @@ that object is <code>draft</code>.</li>
 attempt.</li>
 <li>The copies write the replies. No listener follows a copy.</li>
 </ul>
-<p>This is a limit of the tools. It is also the correct behaviour.
+<p>This is a limit of the tools. It is also the correct behavior.
 Compare the two replies above. The stream with no loop showed the
 customer a redirect. The loop sent a reply with no redirect, and it took
 eight seconds to do so. With both a stream and a loop, the customer
@@ -1531,8 +1559,8 @@ back a piece that it has sent.</p>
 <tbody>
 <tr>
 <td>the customer to read at once</td>
-<td>stream the step, and check the reply before you ship: Session 9 §8
-moved the hint into the prompt</td>
+<td>stream the step, and improve the prompt so that the first reply is
+good; Session 9 §8 did this when it moved the hint into the prompt</td>
 </tr>
 <tr>
 <td>the program to check the reply first</td>
@@ -1542,22 +1570,23 @@ moved the hint into the prompt</td>
 </table>
 <h3 id="what-it-shows-5">What it shows</h3>
 <ul>
-<li><strong>A stream is for the reader.</strong> It changes when the
+<li><strong>A stream is for the customer.</strong> It changes when the
 customer sees the reply. It does not change the reply.</li>
 <li><strong>Status lines cost little.</strong> Any tool or module can
 report that it has started.</li>
-<li><strong>Streaming and checking conflict.</strong> A reply that the
-customer has read cannot be scored first.</li>
+<li><strong>Streaming and checking conflict.</strong> If the program
+streams a reply, the customer reads it before the program can score
+it.</li>
 </ul>
 <h2 id="what-the-trackers-do-not-do">8. What the Trackers Do Not Do</h2>
 <p>§2 to §7 added six ways to observe the program. This section lists
 four limits.</p>
 <h3 id="limit-1-a-tracker-records-a-fault-and-does-not-stop-it">Limit 1:
 a tracker records a fault and does not stop it</h3>
-<p>The record of §4 shows that attempt 1 sent the customer back to
-support. The record did not stop that reply. Session 9’s loop did. A
-tracker tells you about a fault after the fact. To prevent one, you need
-a check inside the program.</p>
+<p>The record of §4 shows that attempt 1 was a redirect. The record did
+not stop that reply. Session 9’s loop did. A tracker reports a fault
+after it happens. To prevent one, you need a check inside the
+program.</p>
 <h3 id="limit-2-a-tracker-sees-only-what-dspy-runs">Limit 2: a tracker
 sees only what DSPy runs</h3>
 <p>DSPy reports modules, model calls, and tools. The reward function,
@@ -1566,9 +1595,9 @@ that DSPy does not run as a step. §5 repaired the retriever. The reward
 function is still invisible, and its repair is an action item.</p>
 <h3 id="limit-3-a-record-holds-customer-data">Limit 3: a record holds
 customer data</h3>
-<p>The history, the callback’s records, and an MLflow trace all hold the
-full text of every email and every reply. Our emails are fiction. Real
-ones contain names, invoices, and card details.</p>
+<p>The global history, the callback’s records, and an MLflow trace all
+hold the full text of every email and every reply. Our emails are
+fiction. Real ones contain names, invoices, and card details.</p>
 <p>Decide these before you store a record: what to keep, where to keep
 it, who can read it, and when to delete it.</p>
 <h3 id="limit-4-a-tracker-has-a-cost">Limit 4: a tracker has a cost</h3>
@@ -1601,17 +1630,18 @@ measured another way.</li>
 </ul>
 <h3 id="dont">Don’t</h3>
 <ul>
-<li><strong>Don’t read the cost from a cached run.</strong> Decide first
-which question you ask: what this run cost, or what a run costs with an
-empty cache.</li>
+<li><strong>Don’t read a cost before you choose the question.</strong>
+Use <code>get_lm_usage()</code> for what this run cost. Use the
+<code>cost</code> field of the global history for what a run costs with
+an empty cache.</li>
 <li><strong>Don’t change an input or an output in a handler.</strong>
 The program uses the same objects.</li>
 <li><strong>Don’t stream a step that a loop will check.</strong> The
 customer reads the reply before the check.</li>
-<li><strong>Don’t trace an optimizer by default.</strong> One
-<code>compile</code> makes hundreds of calls.</li>
-<li><strong>Don’t store what you would not show.</strong> A record of an
-email is a copy of the email.</li>
+<li><strong>Don’t turn on traces for an optimizer unless you need
+them.</strong> One <code>compile</code> makes hundreds of calls.</li>
+<li><strong>Don’t store customer text without rules for access and
+deletion.</strong> A record holds the full email.</li>
 </ul>
 <h2 id="session-wrap-next-steps">10. Session Wrap &amp; Next Steps</h2>
 <h3 id="the-diagram-with-the-tools">The diagram, with the tools</h3>
@@ -1624,15 +1654,15 @@ callback, 5 MLflow tracing, 6 dspy.streamify.</figcaption>
 </figure>
 <h3 id="key-takeaways">Key Takeaways</h3>
 <ol type="1">
-<li><strong>The prompt is one line away.</strong>
+<li><strong>One line of code prints the prompt.</strong>
 <code>dspy.inspect_history</code> prints the exact text of any call. Use
 the global history, because <code>Refine</code> copies the model.</li>
 <li><strong>A cache hit has no usage.</strong> <code>track_usage</code>
-counts the calls that DSPy made. The history’s <code>cost</code> field
-counts what the calls cost the first time.</li>
+counts the calls that DSPy made. The <code>cost</code> field of the
+global history counts what the calls cost the first time.</li>
 <li><strong>A callback gives a call a name.</strong> Ours matched
 Session 9’s numbers, 2.5 attempts and 1.5 hints for each email, with no
-recorder and no search through the history.</li>
+recorder and no search through the global history.</li>
 <li><strong>DSPy reports only the steps that it runs.</strong> Plain
 Python is invisible until you wrap it. A <code>dspy.Tool</code> made the
 search a step, and it did not change the program.</li>
@@ -1648,13 +1678,13 @@ Retrospective</h3>
 <p>Session 11 is the last session. We go back over the map, from the
 first model call of Session 1 to today’s trackers, and we ask what we
 would build differently now.</p>
-<p>One topic is ready. DSPy 3.5.0 changed the default adapter, the usage
-fields, and the agent modules. Sessions 8, 9, and 10 are pinned to
+<p>One topic is already set. DSPy 3.5.0 changed the default adapter, the
+usage fields, and the agent modules. Sessions 8, 9, and 10 are pinned to
 3.3.0. We will port the grounded inbox and measure what changes.</p>
 <h3 id="action-items">Action Items</h3>
 <ol type="1">
 <li>Run <code>code/inspect-history.py</code>. Find call 3 in the full
-text of <code>dspy.inspect_history(n=10)</code>. Say which input field
+text of <code>dspy.inspect_history(n=20)</code>. Say which input field
 holds the source code of the reward function.</li>
 <li>Run <code>code/usage.py</code>. Report the dollars for one email
 with the cache off. Then report what <code>get_lm_usage()</code> returns
@@ -1665,7 +1695,7 @@ attempt in the record. Say what you had to change, and check that the
 hints are the same as before.</li>
 <li>Add a cap to <code>InboxCallback</code>. Count the model calls for
 each email, and print a warning when one email makes more than ten. Run
-the six test emails and report which emails pass the cap.</li>
+the six test emails and report which emails exceed the cap.</li>
 <li>Run <code>code/trace.py</code> and open the trace page with
 <code>mlflow ui</code>. Open the hint writer’s span and read its inputs.
 Then change <code>ObservedInbox</code> to <code>GroundedInbox</code> in

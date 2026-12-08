@@ -32,7 +32,7 @@ with dspy.context(lm=HINT_LM):
 buffer = io.StringIO()
 dspy.inspect_history(n=20, file=buffer)
 
-text = re.sub(r"\x1b\[[0-9;]*m", "", buffer.getvalue())        # remove the colour codes
+text = re.sub(r"\x1b\[[0-9;]*m", "", buffer.getvalue())        # remove the color codes
 calls = [c.strip() for c in re.split(r"\n\[\d{4}-\d\d-\d\dT[\d:.]+\]\n", text) if c.strip()]
 
 print("--- one line for each call in the history ---")
